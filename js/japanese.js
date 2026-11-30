@@ -70,10 +70,24 @@
       ex: [{ jp: "{四|よん}", rom: "yon", en: "four", eu: "lau" }, { jp: "{四時|よじ}", rom: "yoji", en: "four o'clock", eu: "lauak" }] },
     { k: "五", kun: "いつ(つ) (itsu-tsu)", on: "ご (go)", en: "five", eu: "bost",
       ex: [{ jp: "{五|ご}", rom: "go", en: "five", eu: "bost" }, { jp: "{五時|ごじ}", rom: "goji", en: "five o'clock", eu: "bostak" }] },
+    { k: "六", kun: "む(っつ) (mu-ttsu)", on: "ろく (roku)", en: "six", eu: "sei",
+      ex: [{ jp: "{六|ろく}", rom: "roku", en: "six", eu: "sei" }, { jp: "{六時|ろくじ}", rom: "rokuji", en: "six o'clock", eu: "seiak" }] },
+    { k: "七", kun: "なな(つ) (nana-tsu)", on: "しち (shichi), なな (nana)", en: "seven", eu: "zazpi",
+      ex: [{ jp: "{七|なな}", rom: "nana", en: "seven", eu: "zazpi" }, { jp: "{七分|ななふん}", rom: "nanafun", en: "seven minutes", eu: "zazpi minutu" }] },
+    { k: "八", kun: "や(っつ) (ya-ttsu)", on: "はち (hachi)", en: "eight", eu: "zortzi",
+      ex: [{ jp: "{八|はち}", rom: "hachi", en: "eight", eu: "zortzi" }, { jp: "{八十円|はちじゅうえん}", rom: "hachijū en", en: "80 yen", eu: "80 yen" }] },
+    { k: "九", kun: "ここの(つ) (kokono-tsu)", on: "きゅう (kyū), く (ku)", en: "nine", eu: "bederatzi",
+      ex: [{ jp: "{九|きゅう}", rom: "kyū", en: "nine", eu: "bederatzi" }, { jp: "{九時|くじ}", rom: "kuji", en: "nine o'clock", eu: "bederatziak" }] },
     { k: "十", kun: "とお (tō)", on: "じゅう (jū), じっ (jis-)", en: "ten", eu: "hamar",
       ex: [{ jp: "{十|じゅう}", rom: "jū", en: "ten", eu: "hamar" }, { jp: "{十時|じゅうじ}", rom: "jūji", en: "ten o'clock", eu: "hamarrak" }, { jp: "{二十|にじゅう}", rom: "nijū", en: "twenty", eu: "hogei" }] },
     { k: "日", kun: "ひ (hi)", on: "にち (nichi), じつ (jitsu)", en: "day; sun", eu: "eguna; eguzkia",
       ex: [{ jp: "{日本|にほん}", rom: "nihon", en: "Japan", eu: "Japonia" }, { jp: "{日曜日|にちようび}", rom: "nichiyōbi", en: "Sunday", eu: "igandea" }, { jp: "{毎日|まいにち}", rom: "mainichi", en: "every day", eu: "egunero" }] },
+    { k: "月", kun: "つき (tsuki)", on: "げつ (getsu), がつ (gatsu)", en: "moon; month", eu: "ilargia; hilabetea",
+      ex: [{ jp: "{月|つき}", rom: "tsuki", en: "moon", eu: "ilargia" }, { jp: "{月曜日|げつようび}", rom: "getsuyōbi", en: "Monday", eu: "astelehena" }, { jp: "{一月|いちがつ}", rom: "ichigatsu", en: "January", eu: "urtarrila" }] },
+    { k: "火", kun: "ひ (hi)", on: "か (ka)", en: "fire", eu: "sua",
+      ex: [{ jp: "{火|ひ}", rom: "hi", en: "fire", eu: "sua" }, { jp: "{火曜日|かようび}", rom: "kayōbi", en: "Tuesday", eu: "asteartea" }] },
+    { k: "水", kun: "みず (mizu)", on: "すい (sui)", en: "water", eu: "ura",
+      ex: [{ jp: "{水|みず}", rom: "mizu", en: "water", eu: "ura" }, { jp: "{水曜日|すいようび}", rom: "suiyōbi", en: "Wednesday", eu: "asteazkena" }] },
     { k: "木", kun: "き (ki)", on: "もく (moku), ぼく (boku)", en: "tree; wood", eu: "zuhaitza; egurra",
       ex: [{ jp: "{木|き}", rom: "ki", en: "tree", eu: "zuhaitza" }, { jp: "{木曜日|もくようび}", rom: "mokuyōbi", en: "Thursday", eu: "osteguna" }] },
     { k: "山", kun: "やま (yama)", on: "さん (san)", en: "mountain", eu: "mendia",
@@ -89,7 +103,11 @@
     { k: "大", kun: "おお(きい) (ō-kii)", on: "だい (dai)", en: "big", eu: "handia",
       ex: [{ jp: "{大|おお}きい", rom: "ōkii", en: "big", eu: "handia" }, { jp: "{大学|だいがく}", rom: "daigaku", en: "university", eu: "unibertsitatea" }] },
     { k: "小", kun: "ちい(さい) (chii-sai)", on: "しょう (shō)", en: "small", eu: "txikia",
-      ex: [{ jp: "{小|ちい}さい", rom: "chiisai", en: "small", eu: "txikia" }, { jp: "{小学生|しょうがくせい}", rom: "shōgakusei", en: "elementary school pupil", eu: "lehen hezkuntzako ikaslea" }] }
+      ex: [{ jp: "{小|ちい}さい", rom: "chiisai", en: "small", eu: "txikia" }, { jp: "{小学生|しょうがくせい}", rom: "shōgakusei", en: "elementary school pupil", eu: "lehen hezkuntzako ikaslea" }] },
+    { k: "円", kun: "—", on: "えん (en)", en: "yen; circle", eu: "yena; zirkulua",
+      ex: [{ jp: "{円|えん}", rom: "en", en: "yen", eu: "yena" }, { jp: "{八十円|はちじゅうえん}", rom: "hachijū en", en: "80 yen", eu: "80 yen" }] },
+    { k: "分", kun: "わ(ける) (wa-keru)", on: "ふん (fun), ぷん (pun)", en: "minute; part", eu: "minutua; zatia",
+      ex: [{ jp: "{五分|ごふん}", rom: "gofun", en: "five minutes", eu: "bost minutu" }, { jp: "{十分|じゅっぷん}", rom: "juppun", en: "ten minutes", eu: "hamar minutu" }, { jp: "{三十分|さんじゅっぷん}", rom: "sanjuppun", en: "thirty minutes", eu: "hogeita hamar minutu" }] }
   ];
   (function () { /* kanji chart in Alphabets: the kanji he knows, with readings and meaning (hidden with the toggle) */
     var g = document.getElementById("kana-kanji"); if (!g) return;
