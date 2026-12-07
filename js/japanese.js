@@ -90,6 +90,8 @@
       ex: [{ jp: "{水|みず}", rom: "mizu", en: "water", eu: "ura" }, { jp: "{水曜日|すいようび}", rom: "suiyōbi", en: "Wednesday", eu: "asteazkena" }] },
     { k: "木", kun: "き (ki)", on: "もく (moku), ぼく (boku)", en: "tree; wood", eu: "zuhaitza; egurra",
       ex: [{ jp: "{木|き}", rom: "ki", en: "tree", eu: "zuhaitza" }, { jp: "{木曜日|もくようび}", rom: "mokuyōbi", en: "Thursday", eu: "osteguna" }] },
+    { k: "金", kun: "かね (kane)", on: "きん (kin), こん (kon)", en: "metal; gold; money", eu: "metala; urrea; dirua",
+      ex: [{ jp: "{金|きん}", rom: "kin", en: "gold", eu: "urrea" }, { jp: "お{金|かね}", rom: "okane", en: "money", eu: "dirua" }, { jp: "{金曜日|きんようび}", rom: "kin’yōbi", en: "Friday", eu: "ostirala" }] },
     { k: "山", kun: "やま (yama)", on: "さん (san)", en: "mountain", eu: "mendia",
       ex: [{ jp: "{山|やま}", rom: "yama", en: "mountain", eu: "mendia" }, { jp: "{富士山|ふじさん}", rom: "Fujisan", en: "Mount Fuji", eu: "Fuji mendia" }] },
     { k: "人", kun: "ひと (hito)", on: "じん (jin), にん (nin)", en: "person", eu: "pertsona",
@@ -100,6 +102,8 @@
       ex: [{ jp: "{父|ちち}", rom: "chichi", en: "my father", eu: "nire aita" }, { jp: "お{父|とう}さん", rom: "otōsan", en: "father (yours or someone else's)", eu: "aita (zurea edo besteena)" }] },
     { k: "母", kun: "はは (haha)", on: "ぼ (bo)", en: "mother", eu: "ama", x: { en: "In お{母|かあ}さん it is read かあ (kā).", eu: "お{母|かあ}さん-en かあ (kā) irakurtzen da." },
       ex: [{ jp: "{母|はは}", rom: "haha", en: "my mother", eu: "nire ama" }, { jp: "お{母|かあ}さん", rom: "okāsan", en: "mother (yours or someone else's)", eu: "ama (zurea edo besteena)" }] },
+    { k: "手", kun: "て (te)", on: "しゅ (shu)", en: "hand", eu: "eskua",
+      ex: [{ jp: "{手|て}", rom: "te", en: "hand", eu: "eskua" }, { jp: "{上手|じょうず}", rom: "jōzu", en: "good at, skilful", eu: "trebea" }, { jp: "{歌手|かしゅ}", rom: "kashu", en: "singer", eu: "abeslaria" }] },
     { k: "大", kun: "おお(きい) (ō-kii)", on: "だい (dai)", en: "big", eu: "handia",
       ex: [{ jp: "{大|おお}きい", rom: "ōkii", en: "big", eu: "handia" }, { jp: "{大学|だいがく}", rom: "daigaku", en: "university", eu: "unibertsitatea" }] },
     { k: "小", kun: "ちい(さい) (chii-sai)", on: "しょう (shō)", en: "small", eu: "txikia",
@@ -107,7 +111,11 @@
     { k: "円", kun: "—", on: "えん (en)", en: "yen; circle", eu: "yena; zirkulua",
       ex: [{ jp: "{円|えん}", rom: "en", en: "yen", eu: "yena" }, { jp: "{八十円|はちじゅうえん}", rom: "hachijū en", en: "80 yen", eu: "80 yen" }] },
     { k: "分", kun: "わ(ける) (wa-keru)", on: "ふん (fun), ぷん (pun)", en: "minute; part", eu: "minutua; zatia",
-      ex: [{ jp: "{五分|ごふん}", rom: "gofun", en: "five minutes", eu: "bost minutu" }, { jp: "{十分|じゅっぷん}", rom: "juppun", en: "ten minutes", eu: "hamar minutu" }, { jp: "{三十分|さんじゅっぷん}", rom: "sanjuppun", en: "thirty minutes", eu: "hogeita hamar minutu" }] }
+      ex: [{ jp: "{五分|ごふん}", rom: "gofun", en: "five minutes", eu: "bost minutu" }, { jp: "{十分|じゅっぷん}", rom: "juppun", en: "ten minutes", eu: "hamar minutu" }, { jp: "{三十分|さんじゅっぷん}", rom: "sanjuppun", en: "thirty minutes", eu: "hogeita hamar minutu" }] },
+    { k: "休", kun: "やす(む) (yasu-mu)", on: "きゅう (kyū)", en: "rest; holiday", eu: "atsedena; oporrak",
+      ex: [{ jp: "{休|やす}み", rom: "yasumi", en: "holiday, day off", eu: "oporrak, jaieguna" }, { jp: "{夏休|なつやす}み", rom: "natsuyasumi", en: "summer holidays", eu: "udako oporrak" }, { jp: "{休日|きゅうじつ}", rom: "kyūjitsu", en: "day off", eu: "jaieguna" }] },
+    { k: "食", kun: "た(べる) (ta-beru)", on: "しょく (shoku)", en: "food; eat", eu: "janaria; jan",
+      ex: [{ jp: "{食|た}べます", rom: "tabemasu", en: "eat", eu: "jaten" }, { jp: "{食|た}べ{物|もの}", rom: "tabemono", en: "food", eu: "janaria" }, { jp: "{食事|しょくじ}", rom: "shokuji", en: "meal", eu: "otordua" }] }
   ];
   (function () { /* kanji chart in Alphabets: the kanji he knows, with readings and meaning (hidden with the toggle) */
     var g = document.getElementById("kana-kanji"); if (!g) return;
