@@ -872,3 +872,29 @@ html[data-theme="blueprint"] .status-flag, html[data-theme="voyager"] .status-fl
 .conv .cv-l { display: flex; gap: 14px; align-items: baseline; }
 .conv .cv-l b { flex: 0 0 auto; width: 1.6em; height: 1.6em; line-height: 1.6em; text-align: center; border: 2px solid var(--black); font-family: var(--mono); font-size: 14px; background: var(--cream); }
 .conv .gen-tr .cv-l, .conv .gen-rom .cv-l { margin: 4px 0; }
+
+/* test */
+.quiz { text-align: center; }
+.quiz .q-set { justify-content: center; }
+.quiz .q-set label { display: inline-flex; align-items: center; gap: 4px; }
+.quiz .q-prog { font-family: var(--mono); font-size: 13px; margin-bottom: 6px; }
+.quiz .q-ask { font-family: var(--mono); font-size: 14px; margin: 8px 0; text-transform: uppercase; }
+.quiz .q-prompt { font-size: 28px; line-height: 1.8; padding: 6px 0; }
+.quiz .q-prompt.big { font-size: 64px; line-height: 1.2; }
+.quiz .blank { display: inline-block; min-width: 1.4em; border-bottom: 3px solid var(--red); }
+.quiz .q-hint { font-size: 17px; margin-bottom: 6px; }
+.quiz .q-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px auto; max-width: 760px; }
+.quiz .qo { font: inherit; font-size: 20px; line-height: 1.8; padding: 8px 10px; border: 3px solid var(--black); background: var(--cream); color: var(--black); cursor: pointer; }
+.quiz .qo.big { font-size: 40px; line-height: 1.3; }
+.quiz .qo:hover:not(:disabled) { background: var(--paper); box-shadow: 3px 3px 0 var(--black); }
+.quiz .qo:disabled { cursor: default; }
+.quiz .qo.good { border-color: var(--black); background: var(--paper); box-shadow: 4px 4px 0 var(--black); font-weight: 700; }
+.quiz .qo.bad { border-color: var(--red); color: var(--red); text-decoration: line-through; }
+.quiz .q-fb { font-family: var(--mono); font-size: 14px; min-height: 1.5em; }
+.quiz .q-score { font-family: var(--head); font-size: 40px; margin: 10px 0; }
+.quiz .q-by { list-style: none; padding: 0; margin: 8px auto; max-width: 480px; }
+.quiz .q-by li { display: grid; grid-template-columns: 90px 1fr 60px; gap: 10px; align-items: center; font-family: var(--mono); font-size: 14px; margin: 6px 0; text-align: left; }
+.quiz .q-bar { display: block; height: 12px; border: 2px solid var(--black); background: var(--cream); }
+.quiz .q-barf { display: block; height: 100%; background: var(--red); }
+.quiz .q-wrong { list-style: none; padding: 0; margin: 6px auto; max-width: 640px; text-align: left; font-size: 20px; line-height: 1.9; }
+@media (max-width: 560px) { .quiz .q-opts { grid-template-columns: 1fr; } .quiz .q-prompt.big { font-size: 52px; } }

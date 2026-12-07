@@ -108,6 +108,8 @@
       ex: [{ jp: "{母|はは}", rom: "haha", en: "my mother", eu: "nire ama" }, { jp: "お{母|かあ}さん", rom: "okāsan", en: "mother (yours or someone else's)", eu: "ama (zurea edo besteena)" }] },
     { k: "手", kun: "て (te)", on: "しゅ (shu)", en: "hand", eu: "eskua",
       ex: [{ jp: "{手|て}", rom: "te", en: "hand", eu: "eskua" }, { jp: "{上手|じょうず}", rom: "jōzu", en: "good at, skilful", eu: "trebea" }, { jp: "{歌手|かしゅ}", rom: "kashu", en: "singer", eu: "abeslaria" }] },
+    { k: "目", kun: "め (me)", on: "もく (moku)", en: "eye", eu: "begia",
+      ex: [{ jp: "{目|め}", rom: "me", en: "eye", eu: "begia" }, { jp: "{目的|もくてき}", rom: "mokuteki", en: "purpose, goal", eu: "helburua" }, { jp: "{一目|ひとめ}", rom: "hitome", en: "a glance", eu: "begirada bat" }] },
     { k: "大", kun: "おお(きい) (ō-kii)", on: "だい (dai)", en: "big", eu: "handia",
       ex: [{ jp: "{大|おお}きい", rom: "ōkii", en: "big", eu: "handia" }, { jp: "{大学|だいがく}", rom: "daigaku", en: "university", eu: "unibertsitatea" }] },
     { k: "小", kun: "ちい(さい) (chii-sai)", on: "しょう (shō)", en: "small", eu: "txikia",
@@ -978,6 +980,162 @@
     cdir.addEventListener("change", cApply);
     root.jpConv = function () { return conv(); }; /* only read by the tests */
     newConv();
+  }
+
+  /* ---------- test: questions from everything he has studied (words, kanji, kana, particles) ---------- */
+  var qz = document.getElementById("quiz");
+  if (qz) {
+    var L = function (en, eus) { return eu ? eus : en; };
+    var CATS = [{ k: "words", t: L("Words", "Hitzak") }, { k: "kanji", t: L("Kanji", "Kanjiak") }, { k: "kana", t: L("Kana", "Kanak") }, { k: "part", t: L("Particles", "Partikulak") }];
+    function sample(arr, n, not) { var a = shuffle(arr.filter(function (x) { return not ? not(x) : true; })); return a.slice(0, n); }
+    function plainText(h) { var d = document.createElement("div"); d.innerHTML = h; [].forEach.call(d.querySelectorAll("rt"), function (x) { x.remove(); }); return d.textContent; }
+    function mkOpts(right, wrong, html) { /* right: one value; wrong: three distinct values */
+      var o = [{ v: right, ok: true, html: html }].concat(wrong.map(function (w) { return { v: w, ok: false, html: html }; }));
+      return shuffle(o);
+    }
+    var WP = ROWS.filter(function (r) { return r.label && plainText(r.jp).indexOf("〜") < 0; });
+    function qWord(r) {
+      var same = WP.filter(function (x) { return x.rom !== r.rom && x.label !== r.label; }), near = same.filter(function (x) { return x.cat === r.cat; });
+      var pool = near.length >= 3 ? near : same, seen = {}, wr = [];
+      shuffle(pool.slice()).forEach(function (x) { if (wr.length < 3 && !seen[x.label]) { seen[x.label] = 1; wr.push(x); } });
+      if (Math.random() < 0.5) return { cat: "words", prompt: r.jp, ph: true, q: L("What does this mean?", "Zer esan nahi du honek?"), opts: mkOpts(r.label, wr.map(function (x) { return x.label; })), a: r.label, note: r.rom };
+      var sj = {}; wr = wr.filter(function (x) { return !sj[x.jp] && x.jp !== r.jp && (sj[x.jp] = 1); });
+      if (wr.length < 3) return qWord(r);
+      return { cat: "words", prompt: r.label, q: L("How do you say it?", "Nola esaten da?"), opts: mkOpts(r.jp, wr.map(function (x) { return x.jp; }), true), a: r.jp, ah: true, note: r.rom };
+    }
+    function rds(s) { return s.split(", ").map(function (x) { return x.replace(/\s*\(.*$/, ""); }).filter(function (x) { return /^[ぁ-ゖー]+$/.test(x); }); }
+    var KR = {}; KANJI.forEach(function (k) { KR[k.k] = rds(k.kun).concat(rds(k.on)); });
+    function qKanji(k) {
+      var me = function (x) { return eu ? x.eu : x.en; }, t = Math.floor(Math.random() * 3), others = KANJI.filter(function (x) { return x.k !== k.k; });
+      if (t === 0) {
+        var w = sample(others, 3, function (x) { return me(x) !== me(k); });
+        return { cat: "kanji", prompt: k.k, big: true, q: L("What does this kanji mean?", "Zer esan nahi du kanji honek?"), opts: mkOpts(me(k), w.map(me)), a: me(k), note: k.kun + " · " + k.on };
+      }
+      if (t === 1) {
+        var mine = KR[k.k], r = pick(mine), pool = [];
+        KANJI.forEach(function (x) { KR[x.k].forEach(function (y) { if (mine.indexOf(y) < 0 && pool.indexOf(y) < 0) pool.push(y); }); });
+        return { cat: "kanji", prompt: k.k, big: true, q: L("Which one is a reading of this kanji?", "Zein da kanji honen irakurketa bat?"), opts: mkOpts(r, sample(pool, 3), false), a: r, note: k.kun + " · " + k.on };
+      }
+      var w2 = sample(others, 3, function (x) { return me(x) !== me(k); });
+      return { cat: "kanji", prompt: me(k), q: L("Which kanji is this?", "Zein da kanji hau?"), opts: mkOpts(k.k, w2.map(function (x) { return x.k; }), false), a: k.k, big: false, optBig: true, note: k.kun + " · " + k.on };
+    }
+    var KA = [];
+    ["hira", "kata"].forEach(function (sc) { ["", "-dk", "-cb"].forEach(function (sf) {
+      var g = document.getElementById("kana-" + sc + sf); if (!g) return;
+      [].forEach.call(g.querySelectorAll(".c:not(.gap)"), function (c) { var j = c.querySelector(".j"), r = c.querySelector(".r"); if (j && r && j.textContent.trim()) KA.push({ sc: sc, j: j.textContent.trim(), r: r.textContent.trim() }); });
+    }); });
+    function qKana(c) {
+      var nm = c.sc === "hira" ? L("hiragana", "hiragana") : L("katakana", "katakana"), same = KA.filter(function (x) { return x.sc === c.sc && x.r !== c.r; }), us2 = {};
+      if (Math.random() < 0.5) {
+        var us = {}, w = shuffle(KA.filter(function (x) { return x.r !== c.r; })).filter(function (x) { return !us[x.r] && (us[x.r] = 1); }).slice(0, 3).map(function (x) { return x.r; });
+        return { cat: "kana", prompt: c.j, big: true, q: L("Which sound is this " + nm + " character?", "Zein soinu du " + nm + " karaktere honek?"), opts: mkOpts(c.r, w), a: c.r, note: "" };
+      }
+      return { cat: "kana", prompt: c.r, q: L("Which " + nm + " character is this sound?", "Zein " + nm + " karaktere da soinu hau?"), opts: mkOpts(c.j, shuffle(same).filter(function (x) { return !(us2[x.r]) && (us2[x.r] = 1); }).slice(0, 3).map(function (x) { return x.j; }), false), a: c.j, optBig: true, note: "" };
+    }
+    var PT = ["は", "が", "を", "に", "へ", "で", "と", "も", "か"], BL = "<span class=\"blank\">　</span>";
+    var DEPS = [["{公園|こうえん}", "{走|はし}ります", "I run in the park.", "Parkean korrika egiten dut."], ["プール", "{泳|およ}ぎます", "I swim at the pool.", "Igerilekuan igeri egiten dut."],
+      ["{地下鉄|ちかてつ}", "{行|い}きます", "I go by subway.", "Metroz joaten naiz."], ["{電車|でんしゃ}", "{行|い}きます", "I go by train.", "Trenez joaten naiz."], ["{車|くるま}", "{行|い}きます", "I go by car.", "Autoz joaten naiz."], ["{家|いえ}", "{食|た}べます", "I eat at home.", "Etxean jaten dut."]];
+    var PK = ["wo", "he", "de", "ga", "wa", "mo", "to", "ni", "ka"], pbag = [];
+    function qPart() {
+      if (!pbag.length) pbag = shuffle(PK.slice());
+      var kd = pbag.pop(), ans, jp, en, eus, bad;
+      if (kd === "wo") {
+        var t = Math.floor(Math.random() * 3), it = t === 0 ? pick(DRINK) : t === 1 ? pick(FOOD) : pick(READ);
+        ans = "を"; jp = it.jp + "§" + (t === 0 ? "{飲|の}みます" : t === 1 ? "{食|た}べます" : "{読|よ}みます");
+        en = "I " + (t === 0 ? "drink " : t === 1 ? "eat " : "read ") + it.en + "."; eus = cap(it.eu) + " " + (t === 0 ? "edaten " : t === 1 ? "jaten " : "irakurtzen ") + (it.pl ? "ditut." : "dut.");
+      } else if (kd === "he") {
+        var p = pick(PLACE); ans = "へ"; jp = p.jp + "§{行|い}きます"; en = p.home ? "I go home." : "I go to " + p.en + "."; eus = cap(p.eu) + " joaten naiz.";
+      } else if (kd === "de") { var d = pick(DEPS); ans = "で"; jp = d[0] + "§" + d[1]; en = d[2]; eus = d[3]; }
+      else if (kd === "ga") {
+        var l = pick(LIKE), w = Math.random() < 0.7; ans = "が";
+        jp = w ? l.jp + "§{好|す}きです" : "§" + "";
+        if (!w) { var wn = pick(WANT); jp = wn.jp + "§{欲|ほ}しいです"; en = "I want " + wn.en + "."; eus = cap(wn.eu) + " nahi " + (wn.pl ? "ditut." : "dut."); }
+        else { en = "I like " + l.en + "."; eus = cap(l.eu) + " gustatzen " + (l.pl ? "zaizkit." : "zait."); }
+      } else if (kd === "wa") {
+        ans = "は"; if (Math.random() < 0.5) { jp = "これ§いくらですか"; en = "How much is this?"; eus = "Zenbat balio du honek?"; } else { var jb = pick(JOBS); jp = "{私|わたし}§" + jb.jp + "です"; en = "I am a " + jb.en + "."; eus = cap(jb.eu) + " naiz."; }
+      } else if (kd === "mo") { var jb2 = pick(JOBS); ans = "も"; jp = "{私|わたし}§" + jb2.jp + "です"; en = "I am a " + jb2.en + ", too."; eus = "Ni ere " + jb2.eu + " naiz."; }
+      else if (kd === "to") {
+        var ws = WITH.filter(function (x) { return x.jp && !x.alone; }), wi = pick(ws), pl = pick(PLACE); ans = "と";
+        jp = wi.jp.replace(/と$/, "§") + pl.jp + "へ{行|い}きます"; en = (pl.home ? "I go home " : "I go to " + pl.en + " ") + wi.en + "."; eus = cap(wi.eu) + " " + pl.eu + " joaten naiz.";
+      } else if (kd === "ni") {
+        var wh = pick(WHEN.filter(function (x) { return /に$/.test(x.jp); })), pl2 = pick(PLACE); ans = "に";
+        jp = wh.jp.replace(/に$/, "§") + pl2.jp + "へ{行|い}きます"; en = (pl2.home ? "I go home " : "I go to " + pl2.en + " ") + wh.en + "."; eus = cap(wh.eu) + " " + pl2.eu + " joaten naiz.";
+      } else { var dr = pick(DRINK); ans = "か"; jp = dr.jp + "を{飲|の}みます§"; en = "Do you drink " + dr.en + "?"; eus = cap(dr.eu) + " edaten al duzu?"; }
+      bad = shuffle(["を", "が", "で", "へ", "は", "も"].filter(function (x) { return x !== ans && !(ans === "に" && x === "へ") && !(ans === "へ" && x === "に") && !(ans === "は" && x === "も") && !(ans === "も" && x === "は") && !(ans === "が" && x === "は"); })).slice(0, 3);
+      return { cat: "part", prompt: R(jp).replace("§", BL), ph: true, q: L("Which particle goes in the blank?", "Zein partikula doa hutsunean?"), hint: eu ? eus : en, opts: mkOpts(ans, bad), a: ans, note: "" };
+    }
+    var KOPTS = { words: function () { return qWord(pick(WP)); }, kanji: function () { return qKanji(pick(KANJI)); }, kana: function () { return qKana(pick(KA)); }, part: qPart };
+    function build(scope, n) {
+      var qs = [], seen = {}, tries = 0;
+      while (qs.length < n && tries++ < n * 40) {
+        var c = scope[qs.length % scope.length], q = KOPTS[c](), key = c + "|" + plainText(String(q.prompt)) + "|" + q.q;
+        if (seen[key]) continue; seen[key] = 1; qs.push(q);
+      }
+      return shuffle(qs);
+    }
+    root.jpQuiz = function (scope, n) { return build(scope, n); }; /* only read by the tests */
+
+    var qState = { scope: ["words", "kanji", "kana", "part"], n: 20 };
+    function clear() { qz.innerHTML = ""; }
+    function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function showSetup(last) {
+      clear();
+      if (last) qz.appendChild(last);
+      var bar = el("div", "fc-bar q-set");
+      CATS.forEach(function (c) {
+        var lb = el("label"), cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = qState.scope.indexOf(c.k) > -1;
+        cb.addEventListener("change", function () { qState.scope = CATS.map(function (x) { return x.k; }).filter(function (k) { var i = qz.querySelector("input[data-k=" + k + "]"); return i && i.checked; }); st.disabled = !qState.scope.length; });
+        cb.setAttribute("data-k", c.k); lb.appendChild(cb); lb.appendChild(document.createTextNode(" " + c.t)); bar.appendChild(lb);
+      });
+      var nl = el("label"); nl.appendChild(document.createTextNode(L("Questions", "Galderak") + " ")); var sel = document.createElement("select");
+      [10, 20, 30, 50].forEach(function (v) { var o = el("option", "", v); o.value = v; if (v === qState.n) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener("change", function () { qState.n = +sel.value; }); nl.appendChild(sel); bar.appendChild(nl); qz.appendChild(bar);
+      var b2 = el("div", "fc-bar"), st = el("button", "kana-toggle", L("Start test", "Hasi proba")); st.type = "button";
+      st.addEventListener("click", function () { startTest(); }); b2.appendChild(st); qz.appendChild(b2);
+    }
+    var run = null;
+    function startTest() { run = { qs: build(qState.scope, qState.n), i: 0, score: 0, by: {}, wrong: [] }; CATS.forEach(function (c) { run.by[c.k] = [0, 0]; }); showQ(); }
+    function optNode(o, q) { var b = el("button", "qo" + (q.optBig ? " big" : "")); b.type = "button"; if (o.html) b.innerHTML = o.v; else b.textContent = o.v; return b; }
+    function showQ() {
+      clear(); var q = run.qs[run.i];
+      qz.appendChild(el("div", "q-prog", (run.i + 1) + " / " + run.qs.length + " · " + CATS.filter(function (c) { return c.k === q.cat; })[0].t));
+      qz.appendChild(el("div", "q-ask", q.q));
+      var pr = el("div", "q-prompt" + (q.big ? " big" : "")); pr.setAttribute("lang", q.cat === "words" && !q.ph ? (eu ? "eu" : "en") : "ja");
+      if (q.ph || q.cat === "part") pr.innerHTML = q.prompt; else pr.textContent = q.prompt; qz.appendChild(pr);
+      if (q.hint) qz.appendChild(el("div", "q-hint", q.hint));
+      var og = el("div", "q-opts"), fb = el("div", "q-fb"), nx = el("button", "kana-toggle", run.i + 1 < run.qs.length ? L("Next", "Hurrengoa") : L("See result", "Ikusi emaitza")); nx.type = "button"; nx.hidden = true;
+      og.setAttribute("lang", "ja");
+      q.opts.forEach(function (o) {
+        var b = optNode(o, q); if (!o.html && (q.cat === "words" && q.ph || q.cat === "part" && false)) b.setAttribute("lang", eu ? "eu" : "en");
+        if (q.cat === "words" && q.ph || q.cat === "kana" && q.prompt.length && /[a-z]/i.test(q.opts[0].v) || (q.cat === "kanji" && !q.optBig && q.opts[0].v.length > 1 && /[a-z]/i.test(q.opts[0].v))) b.setAttribute("lang", eu ? "eu" : "en");
+        b.addEventListener("click", function () {
+          if (og.getAttribute("data-done")) return; og.setAttribute("data-done", "1");
+          [].forEach.call(og.children, function (c, i) { c.disabled = true; if (q.opts[i].ok) c.classList.add("good"); });
+          b.classList.add(o.ok ? "good" : "bad");
+          run.by[q.cat][1]++;
+          if (o.ok) { run.score++; run.by[q.cat][0]++; fb.textContent = "✓ " + (q.note ? q.note : ""); } else { run.wrong.push(q); fb.textContent = "✗ " + (q.note ? q.note : ""); }
+          nx.hidden = false; nx.focus();
+        });
+        og.appendChild(b);
+      });
+      qz.appendChild(og); qz.appendChild(fb);
+      var bar = el("div", "fc-bar"); nx.addEventListener("click", function () { run.i++; if (run.i < run.qs.length) showQ(); else showResult(); }); bar.appendChild(nx); qz.appendChild(bar);
+    }
+    function showResult() {
+      clear(); var pct = Math.round(run.score * 100 / run.qs.length);
+      qz.appendChild(el("div", "q-score", run.score + " / " + run.qs.length + " (" + pct + "%)"));
+      var ul = el("ul", "q-by");
+      CATS.forEach(function (c) { var v = run.by[c.k]; if (!v[1]) return; var li = el("li"); li.appendChild(el("span", "", c.t)); var bar = el("span", "q-bar"), f = el("span", "q-barf"); f.style.width = Math.round(v[0] * 100 / v[1]) + "%"; bar.appendChild(f); li.appendChild(bar); li.appendChild(el("span", "", v[0] + " / " + v[1])); ul.appendChild(li); });
+      qz.appendChild(ul);
+      if (run.wrong.length) {
+        qz.appendChild(el("div", "q-ask", L("To review", "Berrikusteko")));
+        var wl = el("ul", "q-wrong"); wl.setAttribute("lang", "ja");
+        run.wrong.forEach(function (q) { var li = el("li"), a = el("span", "q-wp"); if (q.ph || q.cat === "part") a.innerHTML = q.prompt; else a.textContent = q.prompt; li.appendChild(a); li.appendChild(document.createTextNode(" → ")); var b = el("b"); if (q.ah) b.innerHTML = q.a; else b.textContent = q.a; li.appendChild(b); wl.appendChild(li); });
+        qz.appendChild(wl);
+      }
+      var bar2 = el("div", "fc-bar"), again = el("button", "kana-toggle", L("New test", "Proba berria")); again.type = "button"; again.addEventListener("click", function () { showSetup(); }); bar2.appendChild(again); qz.appendChild(bar2);
+    }
+    showSetup();
   }
 
   /* Progress: my own word count comes from the vocabulary tables */
