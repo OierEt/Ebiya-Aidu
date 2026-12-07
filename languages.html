@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261207a">
-  <script src="js/theme.js?v=20261207a"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261207b">
+  <script src="js/theme.js?v=20261207b"></script>
 </head>
 <body>
   <header class="site-header">
@@ -127,6 +127,15 @@
         <div class="gen-tr" id="gen-tr" hidden></div>
         <div class="fc-bar"><button type="button" class="kana-toggle" id="gen-new">New sentence</button><button type="button" class="kana-toggle" id="gen-rom-b">Show romaji</button><button type="button" class="kana-toggle" id="gen-tr-b" data-tr="Show translation" data-jp="Show Japanese">Show translation</button></div>
       </div>
+      <h3 class="sub">Conversations</h3>
+      <div class="prose"><p>Short dialogues built from the same words. A and B take turns; the same Japanese works for any two people.</p></div>
+      <div class="gen conv" id="conv">
+        <div class="fc-bar"><label>Direction <select id="conv-dir"><option value="jm">Japanese → English</option><option value="mj">English → Japanese</option></select></label></div>
+        <div class="gen-jp" id="conv-jp" lang="ja"></div>
+        <div class="gen-rom" id="conv-rom" hidden></div>
+        <div class="gen-tr" id="conv-tr" hidden></div>
+        <div class="fc-bar"><button type="button" class="kana-toggle" id="conv-new">New conversation</button><button type="button" class="kana-toggle" id="conv-rom-b">Show romaji</button><button type="button" class="kana-toggle" id="conv-tr-b" data-tr="Show translation" data-jp="Show Japanese">Show translation</button></div>
+      </div>
       <details class="lvd" id="reader" data-stat="{n} known words highlighted ({d} different).">
       <summary>Reader: colour the words I know</summary>
       <div class="prose"><p>Paste Japanese text. Words from my lists turn red and show their meaning when you hover or tap them. Nothing is saved or sent.</p></div>
@@ -167,9 +176,9 @@
       <span>&copy; 2026 Ebiya Aidu</span>
     </div>
   </footer>
-  <script src="js/lauburu.js?v=20261207a"></script>
-  <script src="js/kana.js?v=20261207a"></script>
-  <script src="js/japanese.js?v=20261207a"></script>
-  <script src="js/nav.js?v=20261207a"></script>
+  <script src="js/lauburu.js?v=20261207b"></script>
+  <script src="js/kana.js?v=20261207b"></script>
+  <script src="js/japanese.js?v=20261207b"></script>
+  <script src="js/nav.js?v=20261207b"></script>
 </body>
 </html>

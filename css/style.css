@@ -865,3 +865,10 @@ html[data-theme="blueprint"] .status-flag, html[data-theme="voyager"] .status-fl
 .alpha-d { margin-top: 12px; }
 .kana.kanji .r { font-size: 12px; line-height: 1.5; letter-spacing: 0; }
 .kana.kanji .j { font-size: 44px; }
+
+/* conversations: speaker letter + line */
+.conv .gen-jp, .conv .gen-rom, .conv .gen-tr { text-align: left; }
+.conv .gen-jp { font-size: 26px; line-height: 1.9; }
+.conv .cv-l { display: flex; gap: 14px; align-items: baseline; }
+.conv .cv-l b { flex: 0 0 auto; width: 1.6em; height: 1.6em; line-height: 1.6em; text-align: center; border: 2px solid var(--black); font-family: var(--mono); font-size: 14px; background: var(--cream); }
+.conv .gen-tr .cv-l, .conv .gen-rom .cv-l { margin: 4px 0; }
