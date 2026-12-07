@@ -141,39 +141,134 @@
     nextKanji();
   })();
 
-  /* ---------- random sentences ---------- */
+  /* ---------- random sentences ----------
+     Fairness: every word, ending, time and companion has a counter, and the next one is always taken
+     among the LEAST used ones, so all the words of the page come up about equally and nothing repeats
+     until the others have had a turn. The kind of sentence comes from a shuffled bag (WK = how many
+     times each kind is in the bag), never the same kind twice in a row.
+     Words that have no entry in the lists below still appear: vocabulary rows of food, things and
+     clothes are picked up from the table by the "this is …" pattern, and the greetings by "phrase". */
+  var used = {};
+  function bal(list, ns) {
+    var best = [], low = Infinity, ns0 = ""; /* one shared counter per word, whatever the list */
+    list.forEach(function (x) {
+      var ks = x.ks || [x.k || x.rom], c = 0;
+      ks.forEach(function (k) { c += used[ns0 + k] || 0; });
+      if (c < low) { low = c; best = [x]; } else if (c === low) { best.push(x); }
+    });
+    var x = pick(best);
+    (x.ks || [x.k || x.rom]).forEach(function (k) { used[ns0 + k] = (used[ns0 + k] || 0) + 1; });
+    return x;
+  }
+  root.jpUsed = used; /* only read by the tests */
+  function art(en) { return /^(water|tea|coffee|cocoa|chocolate|pasta|ramen|music|rice|lunch|sweets|fantasy|horror)$/.test(en) ? en : (/^[aeiou]/.test(en) ? "an " : "a ") + en; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function yn(q, p) { return q && Math.random() < p; }
+
+  /* vocabulary rows of the page (used for the phrases and for words that have no entry yet) */
+  var ROWS = [].map.call(document.querySelectorAll("#vocabulary tbody tr[data-cat]"), function (r) {
+    var mn = r.querySelector(".mean").textContent.trim();
+    return { cat: r.getAttribute("data-cat"), rom: r.querySelector(".rom").textContent.trim(), jp: r.querySelector(".jp").innerHTML, mean: mn,
+      label: mn.replace(/\s*\([^)]*\)/g, "").split(/[;,]/)[0].trim() };
+  });
+
   var FREQ = [
     { jp: "{毎日|まいにち}、", rom: "mainichi, ", pre: "", suf: " every day", eu: "egunero" },
     { jp: "{毎朝|まいあさ}、", rom: "maiasa, ", pre: "", suf: " every morning", eu: "goizero" },
     { jp: "{毎晩|まいばん}、", rom: "maiban, ", pre: "", suf: " every night", eu: "gauero" },
     { jp: "{毎週|まいしゅう}、", rom: "maishū, ", pre: "", suf: " every week", eu: "astero" },
+    { jp: "{毎週末|まいしゅうまつ}、", rom: "maishūmatsu, ", pre: "", suf: " every weekend", eu: "asteburuero" },
     { jp: "{時々|ときどき}", rom: "tokidoki ", pre: "sometimes ", suf: "", eu: "batzuetan" },
     { jp: "よく", rom: "yoku ", pre: "often ", suf: "", eu: "askotan" },
     { jp: "いつも", rom: "itsumo ", pre: "always ", suf: "", eu: "beti" }
   ];
-  var DRINK = [{ jp: "{水|みず}", rom: "mizu", en: "water", eu: "ura" }, { jp: "お{茶|ちゃ}", rom: "ocha", en: "tea", eu: "tea" }, { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafea" }];
-  var FOOD = [{ jp: "ピザ", rom: "piza", en: "pizza", eu: "pizza" }, { jp: "ケーキ", rom: "kēki", en: "cake", eu: "pastela" }, { jp: "サラダ", rom: "sarada", en: "salad", eu: "entsalada" }, { jp: "{弁当|べんとう}", rom: "bentō", en: "bento", eu: "bentoa" }, { jp: "サンドイッチ", rom: "sandoicchi", en: "sandwiches", eu: "ogitartekoa" }, { jp: "{卵|たまご}", rom: "tamago", en: "eggs", eu: "arrautza" }];
+  FREQ.forEach(function (x) { x.k = x.rom.replace(/[, ]+$/, ""); });
+  var DEG = [
+    { k: "-a", jp: "", rom: "", en: "", eu: "" }, { k: "-b", jp: "", rom: "", en: "", eu: "" }, { k: "-c", jp: "", rom: "", en: "", eu: "" },
+    { k: "totemo", jp: "とても", rom: "totemo ", en: "very ", eu: "oso " },
+    { k: "chotto", jp: "ちょっと", rom: "chotto ", en: "a little ", eu: "pixka bat " }
+  ];
+  var DRINK = [
+    { jp: "{水|みず}", rom: "mizu", en: "water", eu: "ura" }, { jp: "お{茶|ちゃ}", rom: "ocha", en: "tea", eu: "tea" },
+    { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafea" }, { jp: "ココア", rom: "kokoa", en: "cocoa", eu: "kakaoa" }
+  ];
+  var FOOD = [
+    { jp: "ピザ", rom: "piza", en: "pizza", eu: "pizza" }, { jp: "ケーキ", rom: "kēki", en: "cake", eu: "pastela" },
+    { jp: "サラダ", rom: "sarada", en: "salad", eu: "entsalada" }, { jp: "{弁当|べんとう}", rom: "bentō", en: "bento", eu: "bentoa" },
+    { jp: "サンドイッチ", rom: "sandoicchi", en: "sandwiches", eu: "ogitartekoak", pl: true }, { jp: "{卵|たまご}", rom: "tamago", en: "eggs", eu: "arrautzak", pl: true },
+    { jp: "ご{飯|はん}", rom: "gohan", en: "rice", eu: "arroza" }, { jp: "{昼|ひる}ご{飯|はん}", rom: "hirugohan", en: "lunch", eu: "bazkaria" },
+    { jp: "パスタ", rom: "pasuta", en: "pasta", eu: "pasta" }, { jp: "ラーメン", rom: "rāmen", en: "ramen", eu: "ramena" },
+    { jp: "チョコレート", rom: "chokorēto", en: "chocolate", eu: "txokolatea" }, { jp: "お{菓子|かし}", rom: "okashi", en: "sweets", eu: "gozokiak", pl: true }
+  ];
   var SPORT = [
-    { jp: "ヨガ", rom: "yoga", en: "do yoga", eu: "yoga egiten", like: "yoga", likeEu: "yoga" },
-    { jp: "{柔道|じゅうどう}", rom: "jūdō", en: "do judo", eu: "judoa egiten", like: "judo", likeEu: "judoa" },
-    { jp: "バレーボール", rom: "barēbōru", en: "play volleyball", eu: "boleibolean jolasten", like: "volleyball", likeEu: "boleibola" },
-    { jp: "バスケットボール", rom: "basukettobōru", en: "play basketball", eu: "saskibaloian jolasten", like: "basketball", likeEu: "saskibaloia" },
-    { jp: "{野球|やきゅう}", rom: "yakyū", en: "play baseball", eu: "beisbolean jolasten", like: "baseball", likeEu: "beisbola" },
-    { jp: "サッカー", rom: "sakkā", en: "play soccer", eu: "futbolean jolasten", like: "soccer", likeEu: "futbola" },
-    { jp: "{空手|からて}", rom: "karate", en: "do karate", eu: "karatea egiten", like: "karate", likeEu: "karatea" }
+    { jp: "ヨガ", rom: "yoga", en: "do yoga", eu: "yoga egiten" },
+    { jp: "{柔道|じゅうどう}", rom: "jūdō", en: "do judo", eu: "judoa egiten" },
+    { jp: "バレーボール", rom: "barēbōru", en: "play volleyball", eu: "boleibolean jolasten" },
+    { jp: "バスケットボール", rom: "basukettobōru", en: "play basketball", eu: "saskibaloian jolasten" },
+    { jp: "{野球|やきゅう}", rom: "yakyū", en: "play baseball", eu: "beisbolean jolasten" },
+    { jp: "サッカー", rom: "sakkā", en: "play soccer", eu: "futbolean jolasten" },
+    { jp: "{空手|からて}", rom: "karate", en: "do karate", eu: "karatea egiten" },
+    { jp: "スポーツ", rom: "supōtsu", en: "play sports", eu: "kirola egiten" }
   ];
   var WHEN = [
-    { jp: "{土曜日|どようび}に", rom: "doyōbi ni", en: "on Saturday", eu: "larunbatean" },
-    { jp: "{日曜日|にちようび}に", rom: "nichiyōbi ni", en: "on Sunday", eu: "igandean" },
-    { jp: "{週末|しゅうまつ}に", rom: "shūmatsu ni", en: "on the weekend", eu: "asteburuan" }
+    { jp: "{土曜日|どようび}に", rom: "doyōbi ni", en: "on Saturday", eu: "larunbatean", k: "doyōbi" },
+    { jp: "{日曜日|にちようび}に", rom: "nichiyōbi ni", en: "on Sunday", eu: "igandean", k: "nichiyōbi" },
+    { jp: "{週末|しゅうまつ}に", rom: "shūmatsu ni", en: "on the weekend", eu: "asteburuan", k: "shūmatsu" },
+    { jp: "{今日|きょう}、", rom: "kyō,", en: "today", eu: "gaur", k: "kyō" },
+    { jp: "{来週|らいしゅう}、", rom: "raishū,", en: "next week", eu: "datorren astean", k: "raishū" },
+    { jp: "もうすぐ、", rom: "mōsugu,", en: "soon", eu: "laster", k: "mōsugu" },
+    { jp: "{春|はる}に", rom: "haru ni", en: "in spring", eu: "udaberrian", k: "haru" },
+    { jp: "{夏|なつ}に", rom: "natsu ni", en: "in summer", eu: "udan", k: "natsu" },
+    { jp: "{秋|あき}に", rom: "aki ni", en: "in autumn", eu: "udazkenean", k: "aki" },
+    { jp: "{冬|ふゆ}に", rom: "fuyu ni", en: "in winter", eu: "neguan", k: "fuyu" }
   ];
-  var WITH = [null, { jp: "{友達|ともだち}と", rom: "tomodachi to", en: "with a friend", eu: "lagun batekin" }, { jp: "{家族|かぞく}と", rom: "kazoku to", en: "with family", eu: "familiarekin" }];
-  var HOW = [null, { jp: "{地下鉄|ちかてつ}で", rom: "chikatetsu de", en: "by subway", eu: "metroz" }, { jp: "{電車|でんしゃ}で", rom: "densha de", en: "by train", eu: "trenez" }, { jp: "{車|くるま}で", rom: "kuruma de", en: "by car", eu: "autoz" }];
-  var LOCN = [{ jp: "ホテル", rom: "hoteru", en: "the hotel", eu: "hotela" }, { jp: "{空港|くうこう}", rom: "kūkō", en: "the airport", eu: "aireportua" }, { jp: "{地下鉄|ちかてつ}", rom: "chikatetsu", en: "the subway", eu: "metroa" }, { jp: "{車|くるま}", rom: "kuruma", en: "the car", eu: "autoa" }, { jp: "{店|みせ}", rom: "mise", en: "the shop", eu: "denda" }, { jp: "コンビニ", rom: "konbini", en: "the convenience store", eu: "konbinia" }, { jp: "{駅|えき}", rom: "eki", en: "the station", eu: "geltokia" }, { jp: "{大学|だいがく}", rom: "daigaku", en: "the university", eu: "unibertsitatea" }];
+  var WITH = [
+    { k: "-w1", jp: "", rom: "", en: "", eu: "" }, { k: "-w2", jp: "", rom: "", en: "", eu: "" }, { k: "-w3", jp: "", rom: "", en: "", eu: "" },
+    { k: "tomodachi", jp: "{友達|ともだち}と", rom: "tomodachi to", en: "with a friend", eu: "lagun batekin" },
+    { k: "kazoku", jp: "{家族|かぞく}と", rom: "kazoku to", en: "with family", eu: "familiarekin" },
+    { k: "kanojo", jp: "{彼女|かのじょ}と", rom: "kanojo to", en: "with my girlfriend", eu: "neskalagunarekin" },
+    { k: "koibito", jp: "{恋人|こいびと}と", rom: "koibito to", en: "with my partner", eu: "bikotearekin" },
+    { k: "ane", jp: "{姉|あね}と", rom: "ane to", en: "with my older sister", eu: "arreba nagusiarekin" },
+    { k: "ani", jp: "{兄|あに}と", rom: "ani to", en: "with my older brother", eu: "anaia nagusiarekin" },
+    { k: "hitori", jp: "{一人|ひとり}で", rom: "hitori de", en: "alone", eu: "bakarrik", alone: true }
+  ];
+  var HOW = [
+    { k: "-h1", jp: "", rom: "", en: "", eu: "" }, { k: "-h2", jp: "", rom: "", en: "", eu: "" },
+    { k: "chikatetsu", jp: "{地下鉄|ちかてつ}で", rom: "chikatetsu de", en: "by subway", eu: "metroz" },
+    { k: "densha", jp: "{電車|でんしゃ}で", rom: "densha de", en: "by train", eu: "trenez" },
+    { k: "kuruma", jp: "{車|くるま}で", rom: "kuruma de", en: "by car", eu: "autoz" },
+    { k: "basu", jp: "バスで", rom: "basu de", en: "by bus", eu: "autobusez" }
+  ];
+  var PLACE = [ /* where to: へ行きます / へ来ます */
+    { jp: "ホテル", rom: "hoteru", en: "the hotel", eu: "hotelera" }, { jp: "{空港|くうこう}", rom: "kūkō", en: "the airport", eu: "aireportura" },
+    { jp: "{店|みせ}", rom: "mise", en: "the shop", eu: "dendara" }, { jp: "コンビニ", rom: "konbini", en: "the convenience store", eu: "konbinira" },
+    { jp: "{駅|えき}", rom: "eki", en: "the station", eu: "geltokira" }, { jp: "{大学|だいがく}", rom: "daigaku", en: "the university", eu: "unibertsitatera" },
+    { jp: "{公園|こうえん}", rom: "kōen", en: "the park", eu: "parkera" }, { jp: "{海|うみ}", rom: "umi", en: "the sea", eu: "itsasora" },
+    { jp: "プール", rom: "pūru", en: "the pool", eu: "igerilekura" }, { jp: "{温泉|おんせん}", rom: "onsen", en: "the hot spring", eu: "bainu termalera" },
+    { jp: "{家|いえ}", rom: "ie", en: "home", eu: "etxera", home: true }, { jp: "{部屋|へや}", rom: "heya", en: "the room", eu: "gelara" },
+    { jp: "{町|まち}", rom: "machi", en: "the town", eu: "herrira" }, { jp: "デパート", rom: "depāto", en: "the department store", eu: "denda handira" },
+    { jp: "{会社|かいしゃ}", rom: "kaisha", en: "the office", eu: "bulegora" }
+  ];
+  var LOCN = [ /* where is …? */
+    { jp: "ホテル", rom: "hoteru", en: "the hotel", eu: "hotela" }, { jp: "{空港|くうこう}", rom: "kūkō", en: "the airport", eu: "aireportua" },
+    { jp: "{地下鉄|ちかてつ}", rom: "chikatetsu", en: "the subway", eu: "metroa" }, { jp: "{車|くるま}", rom: "kuruma", en: "the car", eu: "autoa" },
+    { jp: "{店|みせ}", rom: "mise", en: "the shop", eu: "denda" }, { jp: "コンビニ", rom: "konbini", en: "the convenience store", eu: "konbinia" },
+    { jp: "{駅|えき}", rom: "eki", en: "the station", eu: "geltokia" }, { jp: "{大学|だいがく}", rom: "daigaku", en: "the university", eu: "unibertsitatea" },
+    { jp: "{公園|こうえん}", rom: "kōen", en: "the park", eu: "parkea" }, { jp: "プール", rom: "pūru", en: "the pool", eu: "igerilekua" },
+    { jp: "{温泉|おんせん}", rom: "onsen", en: "the hot spring", eu: "bainu termala" }, { jp: "デパート", rom: "depāto", en: "the department store", eu: "denda handia" },
+    { jp: "{会社|かいしゃ}", rom: "kaisha", en: "the office", eu: "bulegoa" }, { jp: "バス", rom: "basu", en: "the bus", eu: "autobusa" },
+    { jp: "{部屋|へや}", rom: "heya", en: "the room", eu: "gela" },
+    { jp: "{次|つぎ}の{駅|えき}", rom: "tsugi no eki", en: "the next station", eu: "hurrengo geltokia", ks: ["tsugi", "eki"] },
+    { jp: "{次|つぎ}の{電車|でんしゃ}", rom: "tsugi no densha", en: "the next train", eu: "hurrengo trena", ks: ["tsugi", "densha"] },
+    { jp: "{次|つぎ}のバス", rom: "tsugi no basu", en: "the next bus", eu: "hurrengo autobusa", ks: ["tsugi", "basu"] }
+  ];
   var LOCW = [{ jp: "ここ", rom: "koko", en: "here", eu: "hemen" }, { jp: "そこ", rom: "soko", en: "there", eu: "hor" }, { jp: "あそこ", rom: "asoko", en: "over there", eu: "han" }];
-  var READ = [{ jp: "{本|ほん}", rom: "hon", en: "books", eu: "liburuak", pl: true }, { jp: "マンガ", rom: "manga", en: "manga", eu: "manga" }];
+  var READ = [
+    { jp: "{本|ほん}", rom: "hon", en: "books", eu: "liburuak", pl: true }, { jp: "マンガ", rom: "manga", en: "manga", eu: "manga" },
+    { jp: "{地図|ちず}", rom: "chizu", en: "maps", eu: "mapak", pl: true }, { jp: "メール", rom: "mēru", en: "emails", eu: "mezu elektronikoak", pl: true },
+    { jp: "{辞書|じしょ}", rom: "jisho", en: "the dictionary", eu: "hiztegia" }
+  ];
   var JOBS = [{ jp: "{医者|いしゃ}", rom: "isha", en: "doctor", eu: "medikua" }, { jp: "{弁護士|べんごし}", rom: "bengoshi", en: "lawyer", eu: "abokatua" }, { jp: "{先生|せんせい}", rom: "sensei", en: "teacher", eu: "irakaslea" }, { jp: "{学生|がくせい}", rom: "gakusei", en: "student", eu: "ikaslea" }, { jp: "{店員|てんいん}", rom: "ten’in", en: "shop assistant", eu: "dendaria" }];
-  var PLACE = [{ jp: "ホテル", rom: "hoteru", en: "the hotel", eu: "hotelera" }, { jp: "{空港|くうこう}", rom: "kūkō", en: "the airport", eu: "aireportura" }, { jp: "{店|みせ}", rom: "mise", en: "the shop", eu: "dendara" }, { jp: "コンビニ", rom: "konbini", en: "the convenience store", eu: "konbinira" }, { jp: "{駅|えき}", rom: "eki", en: "the station", eu: "geltokira" }, { jp: "{大学|だいがく}", rom: "daigaku", en: "the university", eu: "unibertsitatera" }];
   var DEM = [
     { jp: "これ", rom: "kore", en: "this", eu: "hau" },
     { jp: "それ", rom: "sore", en: "that", eu: "hori" },
@@ -205,106 +300,136 @@
     famous: { jp: "{有名|ゆうめい}", rom: "yūmei", en: "famous", eu: "ospetsua" },
     hard: { jp: "{難|むずか}しい", rom: "muzukashii", en: "difficult", eu: "zaila" },
     wide: { jp: "{広|ひろ}い", rom: "hiroi", en: "spacious", eu: "zabala" },
-    kind: { jp: "やさしい", rom: "yasashii", en: "kind", eu: "jatorra" }
+    kind: { jp: "やさしい", rom: "yasashii", en: "kind", eu: "jatorra" },
+    kind2: { jp: "{親切|しんせつ}", rom: "shinsetsu", en: "kind", eu: "adeitsua" },
+    fast: { jp: "{速|はや}い", rom: "hayai", en: "fast", eu: "azkarra" }
   };
+  /* nouns for "this X is …" and "this is X": adj = adjectives that make sense for it; mass = no "a" in English */
   var NOUN = [
     { jp: "{店|みせ}", rom: "mise", en: "shop", eu: "denda", adj: ["new", "old", "big", "small", "cheap", "exp", "quiet", "lively", "pretty"] },
     { jp: "コンビニ", rom: "konbini", en: "convenience store", eu: "konbini", adj: ["new", "old", "big", "small", "cheap", "lively"] },
+    { jp: "デパート", rom: "depāto", en: "department store", eu: "denda handi", adj: ["new", "old", "big", "small", "famous", "lively"] },
     { jp: "{辞書|じしょ}", rom: "jisho", en: "dictionary", eu: "hiztegi", adj: ["new", "old", "exp", "cheap", "big", "small"] },
     { jp: "サンドイッチ", rom: "sandoicchi", en: "sandwich", eu: "ogitarteko", adj: ["tasty", "cheap", "exp", "big", "small"] },
     { jp: "ホテル", rom: "hoteru", en: "hotel", eu: "hotel", adj: ["new", "old", "exp", "cheap", "pretty", "quiet", "lively"] },
-    { jp: "{空港|くうこう}", rom: "kūkō", en: "airport", eu: "aireportu", adj: ["new", "old", "pretty"] },
-    { jp: "{地下鉄|ちかてつ}", rom: "chikatetsu", en: "subway", eu: "metro", adj: ["new", "old", "cheap", "pretty"] },
+    { jp: "{空港|くうこう}", rom: "kūkō", en: "airport", eu: "aireportu", adj: ["new", "old", "pretty", "big"] },
+    { jp: "{地下鉄|ちかてつ}", rom: "chikatetsu", en: "subway", eu: "metro", adj: ["new", "old", "cheap", "pretty", "fast"] },
+    { jp: "{電車|でんしゃ}", rom: "densha", en: "train", eu: "tren", adj: ["new", "old", "cheap", "big", "fast", "white", "blue"] },
+    { jp: "バス", rom: "basu", en: "bus", eu: "autobus", adj: ["new", "old", "cheap", "big", "small", "white", "blue"] },
     { jp: "{映画|えいが}", rom: "eiga", en: "movie", eu: "film", adj: ["new", "old", "fun", "cool"] },
-    { jp: "{音楽|おんがく}", rom: "ongaku", en: "music", eu: "musika", adj: ["new", "old", "fun", "cool"] },
+    { jp: "{音楽|おんがく}", rom: "ongaku", en: "music", eu: "musika", adj: ["new", "old", "fun", "cool"], mass: true },
     { jp: "{動画|どうが}", rom: "dōga", en: "video", eu: "bideo", adj: ["new", "old", "fun", "cool"] },
+    { jp: "ビデオ", rom: "bideo", en: "video", eu: "bideo", adj: ["new", "old", "fun", "cool", "cheap"] },
     { jp: "Tシャツ", rom: "tīshatsu", en: "T-shirt", eu: "kamiseta", adj: ["new", "old", "exp", "cheap", "cute", "cool"] },
     { jp: "ジャケット", rom: "jaketto", en: "jacket", eu: "jaka", adj: ["new", "old", "exp", "cheap", "cute", "cool"] },
     { jp: "スカート", rom: "sukāto", en: "skirt", eu: "gona", adj: ["new", "old", "exp", "cheap", "cute", "pretty"] },
-    { jp: "{車|くるま}", rom: "kuruma", en: "car", eu: "auto", adj: ["new", "old", "exp", "cheap", "cool", "big", "small", "white", "black", "blue"] },
+    { jp: "ネクタイ", rom: "nekutai", en: "tie", eu: "gorbata", adj: ["new", "old", "exp", "cheap", "cute", "cool", "blue", "white", "black"] },
+    { jp: "{車|くるま}", rom: "kuruma", en: "car", eu: "auto", adj: ["new", "old", "exp", "cheap", "cool", "big", "small", "white", "black", "blue", "fast"] },
     { jp: "ピアノ", rom: "piano", en: "piano", eu: "piano", adj: ["new", "old", "exp", "cheap", "big", "white", "black"] },
     { jp: "かばん", rom: "kaban", en: "bag", eu: "poltsa", adj: ["new", "old", "exp", "cheap", "cute", "cool", "big", "small", "white", "black", "blue"] },
     { jp: "{財布|さいふ}", rom: "saifu", en: "wallet", eu: "diru-zorro", adj: ["new", "old", "exp", "cheap", "cute", "small", "white", "black", "blue"] },
     { jp: "{帽子|ぼうし}", rom: "bōshi", en: "hat", eu: "kapela", adj: ["new", "old", "exp", "cheap", "cute", "cool", "big", "small", "white", "black", "blue"] },
+    { jp: "{傘|かさ}", rom: "kasa", en: "umbrella", eu: "aterki", adj: ["new", "old", "exp", "cheap", "cute", "big", "small", "white", "black", "blue"] },
     { jp: "{駅|えき}", rom: "eki", en: "station", eu: "geltoki", adj: ["new", "old", "big", "small", "pretty", "quiet", "lively"] },
     { jp: "ケーキ", rom: "kēki", en: "cake", eu: "pastel", adj: ["tasty", "cheap", "exp", "big", "small", "cute"] },
     { jp: "ピザ", rom: "piza", en: "pizza", eu: "pizza", adj: ["tasty", "cheap", "exp", "big", "small"] },
     { jp: "サラダ", rom: "sarada", en: "salad", eu: "entsalada", adj: ["tasty", "cheap", "exp", "big", "small"] },
     { jp: "{弁当|べんとう}", rom: "bentō", en: "bento", eu: "bento", adj: ["tasty", "cheap", "exp", "big", "small"] },
-    { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafe", adj: ["tasty", "cheap", "exp"] },
+    { jp: "パスタ", rom: "pasuta", en: "pasta", eu: "pasta", adj: ["tasty", "cheap", "exp", "big", "small"], mass: true },
+    { jp: "チョコレート", rom: "chokorēto", en: "chocolate", eu: "txokolate", adj: ["tasty", "cheap", "exp"], mass: true },
+    { jp: "ココア", rom: "kokoa", en: "cocoa", eu: "kakao", adj: ["tasty", "cheap", "exp"], mass: true },
+    { jp: "{昼|ひる}ご{飯|はん}", rom: "hirugohan", en: "lunch", eu: "bazkari", adj: ["tasty", "cheap", "exp", "big", "small"], mass: true },
+    { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafe", adj: ["tasty", "cheap", "exp"], mass: true },
+    { jp: "ラーメン", rom: "rāmen", en: "ramen", eu: "ramen", adj: ["tasty", "cheap", "exp", "big", "small", "famous"], mass: true },
     { jp: "ゲーム", rom: "gēmu", en: "game", eu: "joko", adj: ["new", "old", "fun", "cool", "exp", "cheap", "wow"] },
     { jp: "ドラマ", rom: "dorama", en: "drama", eu: "drama", adj: ["new", "old", "fun", "wow"] },
+    { jp: "テレビ", rom: "terebi", en: "television", eu: "telebista", adj: ["new", "old", "exp", "cheap", "big", "small"] },
+    { jp: "ラジオ", rom: "rajio", en: "radio", eu: "irrati", adj: ["new", "old", "cheap", "small", "cool"] },
     { jp: "{本|ほん}", rom: "hon", en: "book", eu: "liburu", adj: ["new", "old", "exp", "cheap", "fun", "hard", "famous"] },
     { jp: "マンガ", rom: "manga", en: "manga", eu: "manga", adj: ["new", "old", "exp", "cheap", "fun", "famous"] },
     { jp: "{地図|ちず}", rom: "chizu", en: "map", eu: "mapa", adj: ["new", "old", "big", "small", "cheap"] },
     { jp: "チケット", rom: "chiketto", en: "ticket", eu: "txartel", adj: ["exp", "cheap"] },
     { jp: "ペン", rom: "pen", en: "pen", eu: "boligrafo", adj: ["new", "old", "exp", "cheap", "cute", "cool", "small"] },
-    { jp: "ラーメン", rom: "rāmen", en: "ramen", eu: "ramen", adj: ["tasty", "cheap", "exp", "big", "small", "famous"] },
+    { jp: "{鉛筆|えんぴつ}", rom: "enpitsu", en: "pencil", eu: "arkatz", adj: ["new", "old", "cheap", "small", "cute"] },
     { jp: "カメラ", rom: "kamera", en: "camera", eu: "kamera", adj: ["new", "old", "exp", "cheap", "small", "big", "cool", "black", "white"] },
+    { jp: "{試験|しけん}", rom: "shiken", en: "exam", eu: "azterketa", adj: ["hard", "famous", "big"] },
+    { jp: "コンサート", rom: "konsāto", en: "concert", eu: "kontzertu", adj: ["new", "fun", "wow", "cool", "famous", "exp", "cheap"] },
+    { jp: "{猫|ねこ}", rom: "neko", en: "cat", eu: "katu", adj: ["cute", "big", "small", "white", "black", "famous"] },
+    { jp: "{犬|いぬ}", rom: "inu", en: "dog", eu: "txakur", adj: ["cute", "big", "small", "white", "black", "famous"] },
+    { jp: "{風船|ふうせん}", rom: "fūsen", en: "balloon", eu: "puxika", adj: ["cute", "big", "small", "white", "black", "blue"] },
+    { jp: "{世界|せかい}", rom: "sekai", en: "world", eu: "mundu", adj: ["big", "wide", "pretty", "fun"] },
     { jp: "{部屋|へや}", rom: "heya", en: "room", eu: "gela", adj: ["new", "old", "big", "small", "pretty", "quiet", "wide"] },
     { jp: "{家|いえ}", rom: "ie", en: "house", eu: "etxe", adj: ["new", "old", "exp", "cheap", "big", "small", "pretty", "quiet", "wide"] },
+    { jp: "{町|まち}", rom: "machi", en: "town", eu: "herri", adj: ["new", "old", "big", "small", "pretty", "quiet", "lively", "famous"] },
+    { jp: "{公園|こうえん}", rom: "kōen", en: "park", eu: "parke", adj: ["new", "old", "big", "small", "pretty", "quiet", "lively", "wide"] },
+    { jp: "{海|うみ}", rom: "umi", en: "sea", eu: "itsaso", adj: ["big", "blue", "pretty", "wide"] },
+    { jp: "プール", rom: "pūru", en: "pool", eu: "igerileku", adj: ["new", "old", "big", "small", "pretty", "quiet", "lively"] },
+    { jp: "{温泉|おんせん}", rom: "onsen", en: "hot spring", eu: "bainu termal", adj: ["pretty", "famous", "quiet", "lively", "exp", "cheap"] },
+    { jp: "{会社|かいしゃ}", rom: "kaisha", en: "company", eu: "enpresa", adj: ["new", "old", "big", "small", "famous"] },
     { jp: "{大学|だいがく}", rom: "daigaku", en: "university", eu: "unibertsitate", adj: ["new", "old", "big", "pretty", "famous", "wide"] },
-    { jp: "{先生|せんせい}", rom: "sensei", en: "teacher", eu: "irakasle", adj: ["kind", "famous", "cool"] },
-    { jp: "{学生|がくせい}", rom: "gakusei", en: "student", eu: "ikasle", adj: ["kind", "famous", "cool", "cute"] },
-    { jp: "{店員|てんいん}", rom: "ten’in", en: "shop assistant", eu: "dendari", adj: ["kind", "cool"] }
+    { jp: "{先生|せんせい}", rom: "sensei", en: "teacher", eu: "irakasle", adj: ["kind", "kind2", "famous", "cool"], person: true },
+    { jp: "{学生|がくせい}", rom: "gakusei", en: "student", eu: "ikasle", adj: ["kind", "kind2", "famous", "cool", "cute"], person: true },
+    { jp: "{店員|てんいん}", rom: "ten’in", en: "shop assistant", eu: "dendari", adj: ["kind", "kind2", "cool"], person: true }
   ];
-  var THING_ADJ = ["new", "old", "exp", "cheap", "fun", "cool", "pretty", "cute", "big", "small", "white", "black", "blue", "tasty", "wow", "famous", "hard"];
+  var THING_ADJ = ["new", "old", "exp", "cheap", "fun", "cool", "pretty", "cute", "big", "small", "white", "black", "blue", "tasty", "wow", "famous", "hard", "fast"];
+  /* things you can like: pl = plural in English and Basque */
   var LIKE = [
-    { jp: "{水|みず}", rom: "mizu", en: "water", eu: "ura" },
-    { jp: "お{茶|ちゃ}", rom: "ocha", en: "tea", eu: "tea" },
-    { jp: "{音楽|おんがく}", rom: "ongaku", en: "music", eu: "musika" },
-    { jp: "{映画|えいが}", rom: "eiga", en: "movies", eu: "filmak", pl: true },
-    { jp: "ヨガ", rom: "yoga", en: "yoga", eu: "yoga" },
-    { jp: "{柔道|じゅうどう}", rom: "jūdō", en: "judo", eu: "judoa" },
-    { jp: "バレーボール", rom: "barēbōru", en: "volleyball", eu: "boleibola" },
-    { jp: "バスケットボール", rom: "basukettobōru", en: "basketball", eu: "saskibaloia" },
-    { jp: "{野球|やきゅう}", rom: "yakyū", en: "baseball", eu: "beisbola" },
-    { jp: "サッカー", rom: "sakkā", en: "soccer", eu: "futbola" },
-    { jp: "{空手|からて}", rom: "karate", en: "karate", eu: "karatea" },
-    { jp: "ピザ", rom: "piza", en: "pizza", eu: "pizza" },
-    { jp: "サンドイッチ", rom: "sandoicchi", en: "sandwiches", eu: "ogitartekoa" },
-    { jp: "ケーキ", rom: "kēki", en: "cake", eu: "pastela" },
-    { jp: "サラダ", rom: "sarada", en: "salad", eu: "entsalada" },
-    { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafea" },
-    { jp: "ゲーム", rom: "gēmu", en: "games", eu: "jokoak", pl: true },
-    { jp: "ドラマ", rom: "dorama", en: "dramas", eu: "dramak", pl: true },
-    { jp: "ファンタジー", rom: "fantajī", en: "fantasy", eu: "fantasia" },
-    { jp: "ホラー", rom: "horā", en: "horror", eu: "beldurrezkoa" },
-    { jp: "マンガ", rom: "manga", en: "manga", eu: "manga" },
-    { jp: "ラーメン", rom: "rāmen", en: "ramen", eu: "ramen" },
+    { jp: "{水|みず}", rom: "mizu", en: "water", eu: "ura" }, { jp: "お{茶|ちゃ}", rom: "ocha", en: "tea", eu: "tea" },
+    { jp: "{音楽|おんがく}", rom: "ongaku", en: "music", eu: "musika" }, { jp: "{映画|えいが}", rom: "eiga", en: "movies", eu: "filmak", pl: true },
+    { jp: "ヨガ", rom: "yoga", en: "yoga", eu: "yoga" }, { jp: "{柔道|じゅうどう}", rom: "jūdō", en: "judo", eu: "judoa" },
+    { jp: "バレーボール", rom: "barēbōru", en: "volleyball", eu: "boleibola" }, { jp: "バスケットボール", rom: "basukettobōru", en: "basketball", eu: "saskibaloia" },
+    { jp: "{野球|やきゅう}", rom: "yakyū", en: "baseball", eu: "beisbola" }, { jp: "サッカー", rom: "sakkā", en: "soccer", eu: "futbola" },
+    { jp: "{空手|からて}", rom: "karate", en: "karate", eu: "karatea" }, { jp: "スポーツ", rom: "supōtsu", en: "sports", eu: "kirola" },
+    { jp: "ピザ", rom: "piza", en: "pizza", eu: "pizza" }, { jp: "サンドイッチ", rom: "sandoicchi", en: "sandwiches", eu: "ogitartekoak", pl: true },
+    { jp: "ケーキ", rom: "kēki", en: "cake", eu: "pastela" }, { jp: "サラダ", rom: "sarada", en: "salad", eu: "entsalada" },
+    { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafea" }, { jp: "ココア", rom: "kokoa", en: "cocoa", eu: "kakaoa" },
+    { jp: "チョコレート", rom: "chokorēto", en: "chocolate", eu: "txokolatea" }, { jp: "パスタ", rom: "pasuta", en: "pasta", eu: "pasta" },
+    { jp: "ご{飯|はん}", rom: "gohan", en: "rice", eu: "arroza" }, { jp: "お{菓子|かし}", rom: "okashi", en: "sweets", eu: "gozokiak", pl: true },
+    { jp: "{弁当|べんとう}", rom: "bentō", en: "bento", eu: "bentoa" }, { jp: "ラーメン", rom: "rāmen", en: "ramen", eu: "ramena" },
     { jp: "{料理|りょうり}", rom: "ryōri", en: "cooking", eu: "sukaldaritza" },
-    { jp: "{本|ほん}", rom: "hon", en: "books", eu: "liburuak", pl: true }
+    { jp: "ゲーム", rom: "gēmu", en: "games", eu: "jokoak", pl: true }, { jp: "ドラマ", rom: "dorama", en: "dramas", eu: "dramak", pl: true },
+    { jp: "ファンタジー", rom: "fantajī", en: "fantasy", eu: "fantasia" }, { jp: "ホラー", rom: "horā", en: "horror", eu: "beldurrezkoa" },
+    { jp: "マンガ", rom: "manga", en: "manga", eu: "manga" }, { jp: "{本|ほん}", rom: "hon", en: "books", eu: "liburuak", pl: true },
+    { jp: "ピアノ", rom: "piano", en: "the piano", eu: "pianoa" }, { jp: "テレビ", rom: "terebi", en: "TV", eu: "telebista" },
+    { jp: "ラジオ", rom: "rajio", en: "the radio", eu: "irratia" }, { jp: "{猫|ねこ}", rom: "neko", en: "cats", eu: "katuak", pl: true },
+    { jp: "{犬|いぬ}", rom: "inu", en: "dogs", eu: "txakurrak", pl: true }, { jp: "{花火|はなび}", rom: "hanabi", en: "fireworks", eu: "suzko artifizialak", pl: true },
+    { jp: "コンサート", rom: "konsāto", en: "concerts", eu: "kontzertuak", pl: true }, { jp: "カメラ", rom: "kamera", en: "cameras", eu: "kamerak", pl: true },
+    { jp: "シャワー", rom: "shawā", en: "showers", eu: "dutxak", pl: true }, { jp: "{動画|どうが}", rom: "dōga", en: "videos", eu: "bideoak", pl: true },
+    { jp: "{春|はる}", rom: "haru", en: "spring", eu: "udaberria" }, { jp: "{夏|なつ}", rom: "natsu", en: "summer", eu: "uda" },
+    { jp: "{秋|あき}", rom: "aki", en: "autumn", eu: "udazkena" }, { jp: "{冬|ふゆ}", rom: "fuyu", en: "winter", eu: "negua" },
+    { jp: "{雪|ゆき}", rom: "yuki", en: "snow", eu: "elurra" }, { jp: "{雨|あめ}", rom: "ame", en: "rain", eu: "euria" },
+    { jp: "{晴|は}れ", rom: "hare", en: "sunny weather", eu: "eguraldi eguzkitsua" }, { jp: "{休|やす}み", rom: "yasumi", en: "holidays", eu: "oporrak", pl: true },
+    { jp: "{海|うみ}", rom: "umi", en: "the sea", eu: "itsasoa" }, { jp: "{公園|こうえん}", rom: "kōen", en: "parks", eu: "parkeak", pl: true },
+    { jp: "プール", rom: "pūru", en: "pools", eu: "igerilekuak", pl: true }, { jp: "{温泉|おんせん}", rom: "onsen", en: "hot springs", eu: "bainu termalak", pl: true },
+    { jp: "{町|まち}", rom: "machi", en: "towns", eu: "herriak", pl: true }, { jp: "{世界|せかい}", rom: "sekai", en: "the world", eu: "mundua" },
+    { jp: "{風船|ふうせん}", rom: "fūsen", en: "balloons", eu: "puxikak", pl: true }, { jp: "{傘|かさ}", rom: "kasa", en: "umbrellas", eu: "aterkiak", pl: true },
+    { jp: "{電車|でんしゃ}", rom: "densha", en: "trains", eu: "trenak", pl: true }, { jp: "{地下鉄|ちかてつ}", rom: "chikatetsu", en: "the subway", eu: "metroa" },
+    { jp: "メール", rom: "mēru", en: "emails", eu: "mezu elektronikoak", pl: true }, { jp: "{地図|ちず}", rom: "chizu", en: "maps", eu: "mapak", pl: true }
   ];
+  /* things you can want / buy: indefinite forms */
   var WANT = [
-    { jp: "{水|みず}", rom: "mizu", en: "water", eu: "ura" },
-    { jp: "お{茶|ちゃ}", rom: "ocha", en: "tea", eu: "tea" },
-    { jp: "Tシャツ", rom: "tīshatsu", en: "a T-shirt", eu: "kamiseta bat" },
-    { jp: "ジャケット", rom: "jaketto", en: "a jacket", eu: "jaka bat" },
-    { jp: "スカート", rom: "sukāto", en: "a skirt", eu: "gona bat" },
-    { jp: "{風船|ふうせん}", rom: "fūsen", en: "a balloon", eu: "puxika bat" },
-    { jp: "{車|くるま}", rom: "kuruma", en: "a car", eu: "auto bat" },
-    { jp: "ピアノ", rom: "piano", en: "a piano", eu: "piano bat" },
-    { jp: "かばん", rom: "kaban", en: "a bag", eu: "poltsa bat" },
-    { jp: "{財布|さいふ}", rom: "saifu", en: "a wallet", eu: "diru-zorro bat" },
-    { jp: "{帽子|ぼうし}", rom: "bōshi", en: "a hat", eu: "kapela bat" },
-    { jp: "{服|ふく}", rom: "fuku", en: "clothes", eu: "arropa" },
-    { jp: "{靴|くつ}", rom: "kutsu", en: "shoes", eu: "zapatak" },
-    { jp: "ピザ", rom: "piza", en: "a pizza", eu: "pizza bat" },
-    { jp: "ケーキ", rom: "kēki", en: "a cake", eu: "pastel bat" },
-    { jp: "サラダ", rom: "sarada", en: "a salad", eu: "entsalada bat" },
-    { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafea" },
-    { jp: "{弁当|べんとう}", rom: "bentō", en: "a bento", eu: "bento bat" },
-    { jp: "ゲーム", rom: "gēmu", en: "a game", eu: "joko bat" },
-    { jp: "サンドイッチ", rom: "sandoicchi", en: "a sandwich", eu: "ogitarteko bat" },
-    { jp: "{辞書|じしょ}", rom: "jisho", en: "a dictionary", eu: "hiztegi bat" },
-    { jp: "{本|ほん}", rom: "hon", en: "a book", eu: "liburu bat" },
-    { jp: "ペン", rom: "pen", en: "a pen", eu: "boligrafo bat" },
-    { jp: "カメラ", rom: "kamera", en: "a camera", eu: "kamera bat" },
-    { jp: "チケット", rom: "chiketto", en: "a ticket", eu: "sarrera bat" },
-    { jp: "ラーメン", rom: "rāmen", en: "ramen", eu: "ramen" },
-    { jp: "{家|いえ}", rom: "ie", en: "a house", eu: "etxe bat" },
-    { jp: "{地図|ちず}", rom: "chizu", en: "a map", eu: "mapa bat" },
-    { jp: "マンガ", rom: "manga", en: "a manga", eu: "manga bat" }
+    { jp: "{水|みず}", rom: "mizu", en: "water", eu: "ura" }, { jp: "お{茶|ちゃ}", rom: "ocha", en: "tea", eu: "tea" },
+    { jp: "ココア", rom: "kokoa", en: "cocoa", eu: "kakaoa" }, { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafea" },
+    { jp: "Tシャツ", rom: "tīshatsu", en: "a T-shirt", eu: "kamiseta bat" }, { jp: "ジャケット", rom: "jaketto", en: "a jacket", eu: "jaka bat" },
+    { jp: "スカート", rom: "sukāto", en: "a skirt", eu: "gona bat" }, { jp: "ネクタイ", rom: "nekutai", en: "a tie", eu: "gorbata bat" },
+    { jp: "{風船|ふうせん}", rom: "fūsen", en: "a balloon", eu: "puxika bat" }, { jp: "{車|くるま}", rom: "kuruma", en: "a car", eu: "auto bat" },
+    { jp: "ピアノ", rom: "piano", en: "a piano", eu: "piano bat" }, { jp: "かばん", rom: "kaban", en: "a bag", eu: "poltsa bat" },
+    { jp: "{財布|さいふ}", rom: "saifu", en: "a wallet", eu: "diru-zorro bat" }, { jp: "{帽子|ぼうし}", rom: "bōshi", en: "a hat", eu: "kapela bat" },
+    { jp: "{傘|かさ}", rom: "kasa", en: "an umbrella", eu: "aterki bat" }, { jp: "{服|ふく}", rom: "fuku", en: "clothes", eu: "arropa" },
+    { jp: "{靴|くつ}", rom: "kutsu", en: "shoes", eu: "zapatak", pl: true }, { jp: "ピザ", rom: "piza", en: "a pizza", eu: "pizza bat" },
+    { jp: "ケーキ", rom: "kēki", en: "a cake", eu: "pastel bat" }, { jp: "サラダ", rom: "sarada", en: "a salad", eu: "entsalada bat" },
+    { jp: "{弁当|べんとう}", rom: "bentō", en: "a bento", eu: "bento bat" }, { jp: "パスタ", rom: "pasuta", en: "pasta", eu: "pasta" },
+    { jp: "チョコレート", rom: "chokorēto", en: "chocolate", eu: "txokolatea" }, { jp: "お{菓子|かし}", rom: "okashi", en: "sweets", eu: "gozokiak", pl: true },
+    { jp: "{昼|ひる}ご{飯|はん}", rom: "hirugohan", en: "lunch", eu: "bazkaria" }, { jp: "ラーメン", rom: "rāmen", en: "ramen", eu: "ramena" },
+    { jp: "サンドイッチ", rom: "sandoicchi", en: "a sandwich", eu: "ogitarteko bat" }, { jp: "ゲーム", rom: "gēmu", en: "a game", eu: "joko bat" },
+    { jp: "{辞書|じしょ}", rom: "jisho", en: "a dictionary", eu: "hiztegi bat" }, { jp: "{本|ほん}", rom: "hon", en: "a book", eu: "liburu bat" },
+    { jp: "マンガ", rom: "manga", en: "a manga", eu: "manga bat" }, { jp: "ペン", rom: "pen", en: "a pen", eu: "boligrafo bat" },
+    { jp: "{鉛筆|えんぴつ}", rom: "enpitsu", en: "a pencil", eu: "arkatz bat" }, { jp: "カメラ", rom: "kamera", en: "a camera", eu: "kamera bat" },
+    { jp: "チケット", rom: "chiketto", en: "a ticket", eu: "sarrera bat" }, { jp: "{地図|ちず}", rom: "chizu", en: "a map", eu: "mapa bat" },
+    { jp: "テレビ", rom: "terebi", en: "a television", eu: "telebista bat" }, { jp: "ラジオ", rom: "rajio", en: "a radio", eu: "irrati bat" },
+    { jp: "モップ", rom: "moppu", en: "a mop", eu: "mopa bat" }, { jp: "{猫|ねこ}", rom: "neko", en: "a cat", eu: "katu bat" },
+    { jp: "{犬|いぬ}", rom: "inu", en: "a dog", eu: "txakur bat" }, { jp: "{家|いえ}", rom: "ie", en: "a house", eu: "etxe bat" },
+    { jp: "{休|やす}み", rom: "yasumi", en: "a holiday", eu: "oporrak", pl: true }
   ];
 
   /* hours (go pattern and the time pattern) and prices (numbers he knows: 10 to 100) */
@@ -328,83 +453,289 @@
     { n: 70, jp: "{七十|ななじゅう}", rom: "nanajū" }, { n: 80, jp: "{八十|はちじゅう}", rom: "hachijū" }, { n: 90, jp: "{九十|きゅうじゅう}", rom: "kyūjū" },
     { n: 100, jp: "{百|ひゃく}", rom: "hyaku" }
   ];
-  var PRICE_IT = [
+  var PRICE_IT = [ /* eu = ergative singular: "Zenbat balio du pizzak?" */
     { jp: "これ", rom: "kore", en: "this", eu: "honek" }, { jp: "それ", rom: "sore", en: "that", eu: "horrek" }, { jp: "あれ", rom: "are", en: "that one over there", eu: "harek" },
     { jp: "ラーメン", rom: "rāmen", en: "ramen", eu: "ramenak" }, { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafeak" }, { jp: "ピザ", rom: "piza", en: "pizza", eu: "pizzak" },
     { jp: "ケーキ", rom: "kēki", en: "the cake", eu: "pastelak" }, { jp: "サンドイッチ", rom: "sandoicchi", en: "a sandwich", eu: "ogitartekoak" },
+    { jp: "ココア", rom: "kokoa", en: "cocoa", eu: "kakaoak" }, { jp: "パスタ", rom: "pasuta", en: "pasta", eu: "pastak" },
+    { jp: "チョコレート", rom: "chokorēto", en: "chocolate", eu: "txokolateak" }, { jp: "{弁当|べんとう}", rom: "bentō", en: "a bento", eu: "bentoak" },
     { jp: "{本|ほん}", rom: "hon", en: "a book", eu: "liburuak" }, { jp: "{傘|かさ}", rom: "kasa", en: "an umbrella", eu: "aterkiak" },
-    { jp: "ペン", rom: "pen", en: "a pen", eu: "boligrafoak" }, { jp: "チケット", rom: "chiketto", en: "a ticket", eu: "sarrerak" },
-    { jp: "ネクタイ", rom: "nekutai", en: "a tie", eu: "gorbatak" }, { jp: "{辞書|じしょ}", rom: "jisho", en: "a dictionary", eu: "hiztegiak" }
+    { jp: "ペン", rom: "pen", en: "a pen", eu: "boligrafoak" }, { jp: "{鉛筆|えんぴつ}", rom: "enpitsu", en: "a pencil", eu: "arkatzak" },
+    { jp: "チケット", rom: "chiketto", en: "a ticket", eu: "sarrerak" }, { jp: "ネクタイ", rom: "nekutai", en: "a tie", eu: "gorbatak" },
+    { jp: "{辞書|じしょ}", rom: "jisho", en: "a dictionary", eu: "hiztegiak" }, { jp: "{地図|ちず}", rom: "chizu", en: "a map", eu: "mapak" },
+    { jp: "カメラ", rom: "kamera", en: "a camera", eu: "kamerak" }, { jp: "かばん", rom: "kaban", en: "a bag", eu: "poltsak" },
+    { jp: "{財布|さいふ}", rom: "saifu", en: "a wallet", eu: "diru-zorroak" }, { jp: "{帽子|ぼうし}", rom: "bōshi", en: "a hat", eu: "kapelak" },
+    { jp: "Tシャツ", rom: "tīshatsu", en: "a T-shirt", eu: "kamisetak" }, { jp: "テレビ", rom: "terebi", en: "a television", eu: "telebistak" },
+    { jp: "ラジオ", rom: "rajio", en: "a radio", eu: "irratiak" }, { jp: "ゲーム", rom: "gēmu", en: "a game", eu: "jokoak" }
   ];
+  PRICE_IT.forEach(function (x) { if (x.rom === "kore" || x.rom === "sore" || x.rom === "are") x.ks = [x.rom]; });
+  var PRICE_YEN = { ks: ["en"] };
+
+  /* dates: months, today is Saturday / Sunday */
+  var MON = [["一", "いち", "ichi", "January", "urtarrila"], ["二", "に", "ni", "February", "otsaila"], ["三", "さん", "san", "March", "martxoa"], ["四", "し", "shi", "April", "apirila"], ["五", "ご", "go", "May", "maiatza"], ["六", "ろく", "roku", "June", "ekaina"], ["七", "しち", "shichi", "July", "uztaila"], ["八", "はち", "hachi", "August", "abuztua"], ["九", "く", "ku", "September", "iraila"], ["十", "じゅう", "jū", "October", "urria"], ["十一", "じゅういち", "jūichi", "November", "azaroa"], ["十二", "じゅうに", "jūni", "December", "abendua"]];
+  var DATES = MON.map(function (m) {
+    return { k: "m" + m[2], ks: ["m" + m[2], "ima"], jp: "{今|いま}は{" + m[0] + "月|" + m[1] + "がつ}です", rom: "ima wa " + m[2] + "gatsu desu", en: "It is " + m[3] + " now.", enq: "Is it " + m[3] + " now?",
+      eu: "Orain " + m[4] + " da.", euq: "Orain " + m[4] + " al da?" };
+  }).concat([
+    { ks: ["kyō", "doyōbi"], jp: "{今日|きょう}は{土曜日|どようび}です", rom: "kyō wa doyōbi desu", en: "Today is Saturday.", enq: "Is today Saturday?", eu: "Gaur larunbata da.", euq: "Gaur larunbata al da?" },
+    { ks: ["kyō", "nichiyōbi", "hi"], jp: "{今日|きょう}は{日曜日|にちようび}です", rom: "kyō wa nichiyōbi desu", en: "Today is Sunday.", enq: "Is today Sunday?", eu: "Gaur igandea da.", euq: "Gaur igandea al da?" }
+  ]);
+  var REST = [
+    { ks: ["kyō", "yasumi"], jp: "{今日|きょう}は{休|やす}みです", rom: "kyō wa yasumi desu", en: "Today is a day off.", enq: "Is today a day off?", eu: "Gaur jaieguna da.", euq: "Gaur jaieguna al da?" },
+    { ks: ["raishū", "yasumi"], jp: "{来週|らいしゅう}は{休|やす}みです", rom: "raishū wa yasumi desu", en: "I am on holiday next week.", enq: "Are you on holiday next week?", eu: "Datorren astean oporretan nago.", euq: "Datorren astean oporretan al zaude?" },
+    { ks: ["shūmatsu", "yasumi"], jp: "{週末|しゅうまつ}は{休|やす}みです", rom: "shūmatsu wa yasumi desu", en: "I am off at the weekend.", enq: "Are you off at the weekend?", eu: "Asteburuan libre nago.", euq: "Asteburuan libre al zaude?" },
+    { ks: ["nichiyōbi", "yasumi"], jp: "{日曜日|にちようび}は{休|やす}みです", rom: "nichiyōbi wa yasumi desu", en: "Sunday is a day off.", enq: "Is Sunday a day off?", eu: "Igandea jaieguna da.", euq: "Igandea jaieguna al da?" },
+    { ks: ["doyōbi", "yasumi"], jp: "{土曜日|どようび}は{休|やす}みです", rom: "doyōbi wa yasumi desu", en: "Saturday is a day off.", enq: "Is Saturday a day off?", eu: "Larunbata jaieguna da.", euq: "Larunbata jaieguna al da?" }
+  ];
+  var TIMES = [
+    { k: "kyō", jp: "{今日|きょう}は", rom: "kyō wa", en: "today", eu: "gaur" }, { k: "raishū", jp: "{来週|らいしゅう}は", rom: "raishū wa", en: "next week", eu: "datorren astean" },
+    { k: "shūmatsu", jp: "{週末|しゅうまつ}は", rom: "shūmatsu wa", en: "at the weekend", eu: "asteburuan" }, { k: "doyōbi", jp: "{土曜日|どようび}は", rom: "doyōbi wa", en: "on Saturday", eu: "larunbatean" },
+    { k: "nichiyōbi", jp: "{日曜日|にちようび}は", rom: "nichiyōbi wa", en: "on Sunday", eu: "igandean" }
+  ];
+  var STATES = [{ k: "genki", jp: "{元気|げんき}", rom: "genki", en: "well", eu: "ondo" }, { k: "hima", jp: "ひま", rom: "hima", en: "free", eu: "libre" }];
+  var NAT = [{ k: "-jin", ks: ["-jin", "nihon"], jp: "{日本人|にほんじん}", rom: "nihonjin", en: "Japanese", eu: "japoniarra" }, { k: "-jin2", ks: ["-jin", "amerika"], jp: "アメリカ{人|じん}", rom: "amerikajin", en: "American", eu: "estatubatuarra" }];
+  /* weather: nouns and adjectives with today, or with a season */
+  var WNOUN = [
+    { ks: ["kyō", "ame"], jp: "{雨|あめ}", rom: "ame", en: "raining", eu: "euria ari du", euq: "euria ari al du" },
+    { ks: ["kyō", "yuki"], jp: "{雪|ゆき}", rom: "yuki", en: "snowing", eu: "elurra ari du", euq: "elurra ari al du" },
+    { ks: ["kyō", "hare"], jp: "{晴|は}れ", rom: "hare", en: "sunny", eu: "eguzkitsu dago", euq: "eguzkitsu al dago", sunny: true }
+  ];
+  var WADJ = [
+    { k: "atsui", jp: "{暑|あつ}い", rom: "atsui", en: "hot", e1: "bero", e2: "beroa" },
+    { k: "samui", jp: "{寒|さむ}い", rom: "samui", en: "cold", e1: "hotz", e2: "hotza" },
+    { k: "atatakai", jp: "{暖|あたた}かい", rom: "atatakai", en: "warm", e1: "epel", e2: "epela" }
+  ];
+  var WSUBJ = [
+    { k: "kyō", jp: "{今日|きょう}は", rom: "kyō wa", S: "It", s: "it", E: " today", eu: "Gaur", f: 1, adj: [0, 1, 2] },
+    { k: "natsu", jp: "{夏|なつ}は", rom: "natsu wa", S: "Summer", s: "summer", E: "", eu: "Uda", f: 2, adj: [0] },
+    { k: "fuyu", jp: "{冬|ふゆ}は", rom: "fuyu wa", S: "Winter", s: "winter", E: "", eu: "Negua", f: 2, adj: [1] },
+    { k: "haru", jp: "{春|はる}は", rom: "haru wa", S: "Spring", s: "spring", E: "", eu: "Udaberria", f: 2, adj: [2] }
+  ];
+  var WALL = WNOUN.map(function (n) { return { t: "n", n: n, ks: n.ks }; });
+  WSUBJ.forEach(function (s) { s.adj.forEach(function (i) { WALL.push({ t: "a", s: s, a: WADJ[i], ks: [s.k, WADJ[i].k] }); }); });
+  var WHOS = [
+    { k: "kare", jp: "{彼|かれ}は", rom: "kare wa", en: "He", enq: "he", eu: "Hura", euq: "Hura" },
+    { k: "kanojo", jp: "{彼女|かのじょ}は", rom: "kanojo wa", en: "She", enq: "she", eu: "Hura", euq: "Hura" },
+    { k: "tomodachi", jp: "{友達|ともだち}は", rom: "tomodachi wa", en: "My friend", enq: "your friend", eu: "Nire laguna", euq: "Zure laguna" },
+    { k: "ane", jp: "{姉|あね}は", rom: "ane wa", en: "My older sister", enq: "your older sister", eu: "Nire arreba nagusia", euq: "Zure arreba nagusia" },
+    { k: "ani", jp: "{兄|あに}は", rom: "ani wa", en: "My older brother", enq: "your older brother", eu: "Nire anaia nagusia", euq: "Zure anaia nagusia" },
+    { k: "otōsan", jp: "お{父|とう}さんは", rom: "otōsan wa", en: "The father", enq: "the father", eu: "Aita", euq: "Aita", fam: true },
+    { k: "okāsan", jp: "お{母|かあ}さんは", rom: "okāsan wa", en: "The mother", enq: "the mother", eu: "Ama", euq: "Ama", fam: true },
+    { k: "obasan", jp: "おばさんは", rom: "obasan wa", en: "The aunt", enq: "the aunt", eu: "Izeba", euq: "Izeba", fam: true },
+    { k: "hito", jp: "あの{人|ひと}は", rom: "ano hito wa", en: "That person", enq: "that person", eu: "Pertsona hura", euq: "Pertsona hura" },
+    { k: "kochira", jp: "こちらは", rom: "kochira wa", en: "This person", enq: "this person", eu: "Pertsona hau", euq: "Pertsona hau" }
+  ];
+  var PADJ = ["kind", "kind2", "cool", "cute", "famous", "wow", "pretty"];
+  var AT = { /* place + で: where the action happens */
+    kōen: { jp: "{公園|こうえん}で", rom: "kōen de", en: "in the park", eu: "parkean" }, umi: { jp: "{海|うみ}で", rom: "umi de", en: "in the sea", eu: "itsasoan" },
+    pūru: { jp: "プールで", rom: "pūru de", en: "at the pool", eu: "igerilekuan" }, ie: { jp: "{家|いえ}で", rom: "ie de", en: "at home", eu: "etxean" },
+    heya: { jp: "{部屋|へや}で", rom: "heya de", en: "in the room", eu: "gelan" }, hoteru: { jp: "ホテルで", rom: "hoteru de", en: "at the hotel", eu: "hotelean" },
+    mise: { jp: "{店|みせ}で", rom: "mise de", en: "at the shop", eu: "dendan" }, konbini: { jp: "コンビニで", rom: "konbini de", en: "at the convenience store", eu: "konbinian" },
+    depāto: { jp: "デパートで", rom: "depāto de", en: "at the department store", eu: "denda handian" }, kaisha: { jp: "{会社|かいしゃ}で", rom: "kaisha de", en: "at the office", eu: "bulegoan" },
+    daigaku: { jp: "{大学|だいがく}で", rom: "daigaku de", en: "at the university", eu: "unibertsitatean" }, eki: { jp: "{駅|えき}で", rom: "eki de", en: "at the station", eu: "geltokian" }
+  };
+  var ATV = [ /* verb, places where it fits */
+    { k: "hashirimasu", jp: "{走|はし}ります", rom: "hashirimasu", en: "run", eu: "korrika egiten", places: ["kōen"] },
+    { k: "oyogimasu", jp: "{泳|およ}ぎます", rom: "oyogimasu", en: "swim", eu: "igeri egiten", places: ["pūru", "umi"] },
+    { k: "tabemasu", jp: "{食|た}べます", rom: "tabemasu", en: "eat", eu: "jaten", places: ["ie", "heya", "hoteru", "mise", "depāto", "kaisha", "kōen"], obj: FOOD },
+    { k: "yomimasu", jp: "{読|よ}みます", rom: "yomimasu", en: "read", eu: "irakurtzen", places: ["ie", "heya", "daigaku", "hoteru", "kōen", "kaisha"], obj: READ },
+    { k: "kaimasu", jp: "{買|か}います", rom: "kaimasu", en: "buy", eu: "erosten", places: ["mise", "konbini", "depāto", "eki"], obj: WANT }
+  ];
+  var COMPV = [
+    { k: "dekakemasu" }, { k: "hanashimasu" }, { k: "kimasu" }, { k: "sumimasu" }
+  ];
+  var LIVE = [{ k: "machi", jp: "{町|まち}に", rom: "machi ni", en: "in a town", eu: "herri batean" }, { k: "ie", jp: "{家|いえ}に", rom: "ie ni", en: "in a house", eu: "etxe batean" }];
+  var PHRASE_SKIP = { "to iimasu": 1, shusshin: 1, kudasai: 1, onegaishimasu: 1 };
+  var PHRASES = ROWS.filter(function (r) { return r.cat === "phrases" && !PHRASE_SKIP[r.rom]; });
+
+  /* words that have no entry above are still used by "this is …": food, things and clothes of the table */
+  var EXPL = {};
+  NOUN.forEach(function (n) { EXPL[n.rom] = 1; });
+  var AUTO_THIS = ROWS.filter(function (r) { return /^(food|things|clothes)$/.test(r.cat) && !EXPL[r.rom] && !/^(en|hare|ame|yuki|hanabi|ryōri|okashi|fuku|kutsu|gohan|mēru|shawā|moppu|supōtsu|dōga|sekai)$/.test(r.rom); })
+    .map(function (r) { return { jp: r.jp, rom: r.rom, en: r.label, eu: r.label, auto: true }; });
+
+  /* kinds of sentence and how many times each one is in the bag */
+  var WK = { drink: 2, eat: 2, go: 4, sport: 2, like: 4, want: 2, job: 1, loc: 2, please: 2, read: 1, price: 2, time: 2, dem: 2, noun: 4, weather: 3, buy: 2, at: 3, comp: 3, who: 3, thisis: 3, date: 2, rest: 1, state: 1, phrase: 2, nat: 1 };
+  var bag = [], lastKind = "";
+  function nextKind() {
+    if (!bag.length) { Object.keys(WK).forEach(function (k) { for (var i = 0; i < WK[k]; i++) bag.push(k); }); shuffle(bag); }
+    var i = bag.length - 1;
+    if (bag[i] === lastKind) { for (var j = 0; j < i; j++) { if (bag[j] !== lastKind) { var t = bag[j]; bag[j] = bag[i]; bag[i] = t; break; } } }
+    lastKind = bag.pop();
+    return lastKind;
+  }
+  var PAIRS = [];
+  NOUN.forEach(function (n) { n.adj.forEach(function (a) { PAIRS.push({ n: n, a: a, ks: [n.rom, ADJ[a].rom, n.rom + "/" + a, n.rom + "/" + a, n.rom + "/" + a] }); }); });
+  var DEMADJ = THING_ADJ.map(function (a) { return { a: a, k: ADJ[a].rom }; });
 
   function make(q) {
-    var kind = pick(["drink", "go", "sport", "dem", "noun", "like", "want", "job", "loc", "eat", "please", "read", "price", "time"]);
-    var f = pick(FREQ), jp, rom, enS, euS;
+    var kind = nextKind();
+    var f, jp, rom, enS, euS, NOF = { jp: "", rom: "", pre: "", suf: "", eu: "" };
+    function F() { f = bal(FREQ); return f; }
+    function deg() { return bal(DEG, "d:"); }
     if (kind === "drink") {
-      var d = pick(DRINK);
+      var d = bal(DRINK); F(); used["nomimasu"] = (used["nomimasu"] || 0) + 1;
       jp = f.jp + d.jp + "を{飲|の}みます"; rom = f.rom + d.rom + " o nomimasu";
       enS = f.pre + "drink " + d.en + f.suf;
       euS = f.eu + " " + d.eu + " edaten" + (q ? " al duzu" : " dut");
     } else if (kind === "price") {
-      var it0 = pick(PRICE_IT), pr = pick(PRICES);
-      return { jp: it0.jp + "は" + (q ? "いくらですか" : pr.jp + "{円|えん}です") + "。",
-        rom: cap(it0.rom + " wa " + (q ? "ikura desu ka?" : pr.rom + " en desu.")),
-        en: q ? "How much is " + it0.en + "?" : cap(it0.en) + " is " + pr.n + " yen.",
-        eu: q ? "Zenbat balio du " + it0.eu + "?" : cap(it0.eu) + " " + pr.n + " yen balio du." };
+      var it0 = bal(PRICE_IT), pr = bal(PRICES), about = !q && Math.random() < 0.25;
+      if (about) { used["gurai"] = (used["gurai"] || 0) + 1; }
+      used["en"] = (used["en"] || 0) + 1;
+      return { jp: it0.jp + "は" + (q ? "いくらですか" : pr.jp + "{円|えん}" + (about ? "ぐらい" : "") + "です") + "。",
+        rom: cap(it0.rom + " wa " + (q ? "ikura desu ka?" : pr.rom + " en" + (about ? " gurai" : "") + " desu.")),
+        en: q ? "How much is " + it0.en + "?" : cap(it0.en) + " is " + (about ? "about " : "") + pr.n + " yen.",
+        eu: q ? "Zenbat balio du " + it0.eu + "?" : cap(it0.eu) + " " + pr.n + " yen" + (about ? " inguru" : "") + " balio du." };
     } else if (kind === "time") {
-      var hh = pick(HRS);
-      return { jp: "{今|いま}、" + (q ? "{何時|なんじ}ですか" : hh.jp + "です") + "。",
-        rom: cap("ima, " + (q ? "nanji desu ka?" : hh.rom + " desu.")),
-        en: q ? "What time is it now?" : "It is " + hh.en + " o'clock now.",
-        eu: q ? "Zer ordu da orain?" : "Orain, " + hh.euIs.charAt(0).toLowerCase() + hh.euIs.slice(1) + "." };
+      var hh = bal(HRS), ab = !q && Math.random() < 0.3;
+      if (ab) { used["goro"] = (used["goro"] || 0) + 1; }
+      used["ima"] = (used["ima"] || 0) + 1;
+      return { jp: "{今|いま}、" + (q ? "{何時|なんじ}ですか" : hh.jp + (ab ? "ごろ" : "") + "です") + "。",
+        rom: cap("ima, " + (q ? "nanji desu ka?" : hh.rom + (ab ? " goro" : "") + " desu.")),
+        en: q ? "What time is it now?" : "It is " + (ab ? "about " : "") + hh.en + " o'clock now.",
+        eu: q ? "Zer ordu da orain?" : "Orain, " + (ab ? hh.eu + " aldera da." : hh.euIs.charAt(0).toLowerCase() + hh.euIs.slice(1) + ".") };
     } else if (kind === "please") {
-      var pl = pick(DRINK.concat(FOOD)), kd = Math.random() < 0.5;
+      var pl = bal(DRINK.concat(FOOD)), kd = Math.random() < 0.5;
+      used[kd ? "kudasai" : "onegaishimasu"] = (used[kd ? "kudasai" : "onegaishimasu"] || 0) + 1;
       return { jp: pl.jp + "を" + (kd ? "ください" : "お{願|ねが}いします") + "。",
         rom: cap(pl.rom + " o " + (kd ? "kudasai." : "onegaishimasu.")),
         en: cap(pl.en) + ", please.", eu: cap(pl.eu) + ", mesedez." };
     } else if (kind === "read") {
-      var rd = pick(READ);
+      var rd = bal(READ); F();
       jp = f.jp + rd.jp + "を{読|よ}みます"; rom = f.rom + rd.rom + " o yomimasu";
       enS = f.pre + "read " + rd.en + f.suf;
       euS = f.eu + " " + rd.eu + " irakurtzen" + (q ? (rd.pl ? " al dituzu" : " al duzu") : (rd.pl ? " ditut" : " dut"));
+      used["yomimasu"] = (used["yomimasu"] || 0) + 1;
     } else if (kind === "eat") {
-      var fd = pick(FOOD);
+      var fd = bal(FOOD); F(); used["tabemasu"] = (used["tabemasu"] || 0) + 1;
       jp = f.jp + fd.jp + "を{食|た}べます"; rom = f.rom + fd.rom + " o tabemasu";
       enS = f.pre + "eat " + fd.en + f.suf;
-      euS = f.eu + " " + fd.eu + " jaten" + (q ? " al duzu" : " dut");
+      euS = f.eu + " " + fd.eu + " jaten" + (q ? (fd.pl ? " al dituzu" : " al duzu") : (fd.pl ? " ditut" : " dut"));
+    } else if (kind === "buy") {
+      var by = bal(WANT); F();
+      jp = f.jp + by.jp + "を{買|か}います"; rom = f.rom + by.rom + " o kaimasu";
+      enS = f.pre + "buy " + by.en + f.suf;
+      euS = f.eu + " " + by.eu + " erosten" + (q ? (by.pl ? " al dituzu" : " al duzu") : (by.pl ? " ditut" : " dut"));
+      used["kaimasu"] = (used["kaimasu"] || 0) + 1;
     } else if (kind === "go") {
-      var hr = Math.random() < 0.2 ? pick(HRS) : null;
-      var w = hr ? { jp: hr.jp + "に", rom: hr.rom + " ni", en: "at " + hr.en, eu: hr.euAt } : pick(WHEN), wi = pick(WITH), h = pick(HOW), p = pick(PLACE);
-      jp = w.jp + (wi ? wi.jp : "") + (h ? h.jp : "") + p.jp + "へ{行|い}きます";
-      rom = w.rom + " " + (wi ? wi.rom + " " : "") + (h ? h.rom + " " : "") + p.rom + " e ikimasu";
-      enS = "go to " + p.en + (h ? " " + h.en : "") + (wi ? " " + wi.en : "") + " " + w.en;
-      euS = w.eu + " " + (wi ? wi.eu + " " : "") + (h ? h.eu + " " : "") + p.eu + " joaten" + (q ? " al zara" : " naiz");
+      var hr = Math.random() < 0.2 ? bal(HRS) : null, goro = hr && Math.random() < 0.3;
+      if (goro) { used["goro"] = (used["goro"] || 0) + 1; }
+      var w = hr ? { jp: hr.jp + (goro ? "ごろ、" : "に"), rom: hr.rom + (goro ? " goro," : " ni"), en: (goro ? "at about " : "at ") + hr.en, eu: goro ? hr.eu + " aldera" : hr.euAt } : bal(WHEN, "w:");
+      var wi = bal(WITH, "wi:"), h = bal(HOW, "h:"), p = bal(PLACE);
+      used["ikimasu"] = (used["ikimasu"] || 0) + 1;
+      jp = w.jp + wi.jp + h.jp + p.jp + "へ{行|い}きます";
+      rom = w.rom + " " + (wi.rom ? wi.rom + " " : "") + (h.rom ? h.rom + " " : "") + p.rom + " e ikimasu";
+      enS = (p.home ? "go home" : "go to " + p.en) + (h.en ? " " + h.en : "") + (wi.en ? " " + wi.en : "") + " " + w.en;
+      euS = w.eu + " " + (wi.eu ? wi.eu + " " : "") + (h.eu ? h.eu + " " : "") + p.eu + " joaten" + (q ? " al zara" : " naiz");
+    } else if (kind === "at") {
+      var v = bal(ATV, "v:"), plc = AT[bal(v.places.map(function (x) { return { k: x, ks: [AT[x].rom.replace(" de", "")] }; }), "p:").k], ob = v.obj ? bal(v.obj) : null;
+      var ff = Math.random() < 0.6 ? F() : NOF;
+      jp = ff.jp + plc.jp + (ob ? ob.jp + "を" : "") + v.jp; rom = ff.rom + plc.rom + " " + (ob ? ob.rom + " o " : "") + v.rom;
+      var oen = ob ? " " + ob.en : "", oeu = ob ? ob.eu + " " : "";
+      enS = ff.pre + v.en + oen + " " + plc.en + ff.suf;
+      euS = (ff.eu ? ff.eu + " " : "") + plc.eu + " " + oeu + v.eu + (v.k === "hashirimasu" || v.k === "oyogimasu" ? (q ? " al duzu" : " dut") : (q ? (ob && ob.pl ? " al dituzu" : " al duzu") : (ob && ob.pl ? " ditut" : " dut")));
+      if (v.k === "tabemasu" || v.k === "kaimasu" || v.k === "yomimasu") { /* already counted in v */ }
+    } else if (kind === "comp") {
+      var cv = bal(COMPV, "v:"), cw = bal(WHEN, "w:"), cpl = bal(PLACE);
+      if (cv.k === "dekakemasu") {
+        var c1 = bal(WITH, "wi:");
+        jp = cw.jp + c1.jp + "{出|で}かけます"; rom = cw.rom + " " + (c1.rom ? c1.rom + " " : "") + "dekakemasu";
+        enS = "go out" + (c1.en ? " " + c1.en : "") + " " + cw.en;
+        euS = cw.eu + " " + (c1.eu ? c1.eu + " " : "") + "kanpora ateratzen" + (q ? " al zara" : " naiz");
+      } else if (cv.k === "hanashimasu") {
+        var c2 = bal(WITH.filter(function (x) { return x.jp && !x.alone; }), "wi:"), fq = Math.random() < 0.6 ? F() : NOF;
+        jp = fq.jp + c2.jp + "{話|はな}します"; rom = fq.rom + c2.rom + " hanashimasu";
+        enS = fq.pre + "talk " + c2.en + fq.suf;
+        euS = (fq.eu ? fq.eu + " " : "") + c2.eu + " hitz egiten" + (q ? " al duzu" : " dut");
+      } else if (cv.k === "sumimasu") {
+        var c4 = bal(WITH), lv = bal(LIVE);
+        jp = c4.jp + lv.jp + "{住|す}みます"; rom = (c4.rom ? c4.rom + " " : "") + lv.rom + " sumimasu";
+        enS = "live " + lv.en + (c4.en ? " " + c4.en : "");
+        euS = (c4.eu ? c4.eu + " " : "") + lv.eu + " bizi" + (q ? " al zara" : " naiz");
+      } else {
+        var c3 = bal(WITH, "wi:");
+        jp = cw.jp + c3.jp + cpl.jp + "へ{来|き}ます"; rom = cw.rom + " " + (c3.rom ? c3.rom + " " : "") + cpl.rom + " e kimasu";
+        enS = (cpl.home ? "come home" : "come to " + cpl.en) + (c3.en ? " " + c3.en : "") + " " + cw.en;
+        euS = cw.eu + " " + (c3.eu ? c3.eu + " " : "") + cpl.eu + " etortzen" + (q ? " al zara" : " naiz");
+      }
     } else if (kind === "sport") {
-      var s = pick(SPORT);
+      var s = bal(SPORT); F();
       jp = f.jp + s.jp + "をします"; rom = f.rom + s.rom + " o shimasu";
       enS = f.pre + s.en + f.suf;
       euS = f.eu + " " + s.eu + (q ? " al duzu" : " dut");
+      used["shimasu"] = (used["shimasu"] || 0) + 1;
     } else if (kind === "loc") {
-      var lp = pick(LOCN), lw = pick(LOCW);
+      var lp = bal(LOCN), lw = bal(LOCW);
+      used["doko"] = (used["doko"] || 0) + 1;
       return { jp: lp.jp + "は" + (q ? "どこですか" : lw.jp + "です") + "。",
         rom: cap(lp.rom + " wa " + (q ? "doko desu ka?" : lw.rom + " desu.")),
         en: q ? "Where is " + lp.en + "?" : cap(lp.en) + " is " + lw.en + ".",
         eu: q ? "Non dago " + lp.eu + "?" : cap(lp.eu) + " " + lw.eu + " dago." };
     } else if (kind === "job") {
-      var j = pick(JOBS), ans = q && Math.random() < 0.6, yes = Math.random() < 0.5;
+      var j = bal(JOBS), ans = q && Math.random() < 0.6, yes = Math.random() < 0.5, mo = !q && Math.random() < 0.25;
+      if (mo) { used["mo"] = (used["mo"] || 0) + 1; }
       var aj = !ans ? "" : yes ? "はい、" + j.jp + "です。" : "いいえ、" + j.jp + "じゃないです。";
       var ar = !ans ? "" : yes ? " Hai, " + j.rom + " desu." : " Iie, " + j.rom + " janai desu.";
       var ae = !ans ? "" : yes ? " No, I am a " + j.en + "." : " No, I am not a " + j.en + ".";
       if (ans && yes) ae = " Yes, I am a " + j.en + ".";
       var au = !ans ? "" : yes ? " Bai, " + j.eu + " naiz." : " Ez, ez naiz " + j.eu + ".";
-      return { jp: (q ? "あなたは" : "{私|わたし}は") + j.jp + "です" + (q ? "か" : "") + "。" + aj,
-        rom: (q ? "Anata wa " + j.rom + " desu ka?" : "Watashi wa " + j.rom + " desu.") + ar,
-        en: (q ? "Are you a " + j.en + "?" : "I am a " + j.en + ".") + ae,
-        eu: (q ? cap(j.eu) + " al zara?" : cap(j.eu) + " naiz.") + au };
+      return { jp: (q ? "あなたは" : mo ? "{私|わたし}も" : "{私|わたし}は") + j.jp + "です" + (q ? "か" : "") + "。" + aj,
+        rom: (q ? "Anata wa " + j.rom + " desu ka?" : (mo ? "Watashi mo " : "Watashi wa ") + j.rom + " desu.") + ar,
+        en: (q ? "Are you a " + j.en + "?" : "I am a " + j.en + (mo ? " too" : "") + ".") + ae,
+        eu: (q ? cap(j.eu) + " al zara?" : (mo ? "Ni ere " + j.eu + " naiz." : cap(j.eu) + " naiz.")) + au };
+    } else if (kind === "who") {
+      var ws = bal(WHOS), dg = deg();
+      if (Math.random() < 0.5) {
+        var wj = bal(JOBS);
+        return { jp: ws.jp + wj.jp + "です" + (q ? "か" : "") + "。", rom: cap(ws.rom + " " + wj.rom + " desu" + (q ? " ka?" : ".")),
+          en: q ? "Is " + ws.enq + " " + art(wj.en) + "?" : ws.en + " is " + art(wj.en) + ".",
+          eu: q ? ws.euq + " " + wj.eu + " al da?" : ws.eu + " " + wj.eu + " da." };
+      }
+      var wa = ADJ[bal(PADJ.filter(function (a) { return !(ws.fam && (a === "cute" || a === "pretty")); }).map(function (a) { return { k: ADJ[a].rom, a: a }; })).a];
+      return { jp: ws.jp + dg.jp + wa.jp + "です" + (q ? "か" : "") + "。", rom: cap(ws.rom + " " + dg.rom + wa.rom + " desu" + (q ? " ka?" : ".")),
+        en: q ? "Is " + ws.enq + " " + dg.en + wa.en + "?" : ws.en + " is " + dg.en + wa.en + ".",
+        eu: q ? ws.euq + " " + dg.eu + wa.eu + " al da?" : ws.eu + " " + dg.eu + wa.eu + " da." };
+    } else if (kind === "weather") {
+      var wx = bal(WALL), ne = !q && Math.random() < 0.3, dw = deg();
+      if (ne) { used["ne"] = (used["ne"] || 0) + 1; }
+      if (wx.t === "n") {
+        var wn = wx.n;
+        return { jp: "{今日|きょう}は" + wn.jp + "です" + (q ? "か" : ne ? "ね" : "") + "。", rom: cap("kyō wa " + wn.rom + " desu" + (q ? " ka?" : ne ? " ne." : ".")),
+          en: q ? "Is it " + wn.en + " today?" : "It is " + wn.en + " today" + (ne ? ", isn't it?" : "."),
+          eu: q ? "Gaur " + wn.euq + "?" : "Gaur " + wn.eu + (ne ? ", ezta?" : ".") };
+      }
+      var sb = wx.s, ad = wx.a;
+      return { jp: sb.jp + dw.jp + ad.jp + "です" + (q ? "か" : ne ? "ね" : "") + "。", rom: cap(sb.rom + " " + dw.rom + ad.rom + " desu" + (q ? " ka?" : ne ? " ne." : ".")),
+        en: q ? "Is " + sb.s + " " + dw.en + ad.en + sb.E + "?" : sb.S + " is " + dw.en + ad.en + sb.E + (ne ? ", isn't it?" : "."),
+        eu: sb.f === 1 ? (q ? sb.eu + " " + dw.eu + ad.e1 + " al dago?" : sb.eu + " " + dw.eu + ad.e1 + " dago" + (ne ? ", ezta?" : "."))
+                       : (q ? sb.eu + " " + dw.eu + ad.e2 + " al da?" : sb.eu + " " + dw.eu + ad.e2 + " da" + (ne ? ", ezta?" : ".")) };
+    } else if (kind === "date") {
+      var dt = bal(DATES);
+      return { jp: dt.jp + (q ? "か" : "") + "。", rom: cap(dt.rom + (q ? " ka?" : ".")), en: q ? dt.enq : dt.en, eu: q ? dt.euq : dt.eu };
+    } else if (kind === "rest") {
+      var rs = bal(REST);
+      return { jp: rs.jp + (q ? "か" : "") + "。", rom: cap(rs.rom + (q ? " ka?" : ".")), en: q ? rs.enq : rs.en, eu: q ? rs.euq : rs.eu };
+    } else if (kind === "state") {
+      var tt = bal(TIMES, "t:"), st = bal(STATES);
+      return { jp: tt.jp + st.jp + "です" + (q ? "か" : "") + "。", rom: cap(tt.rom + " " + st.rom + " desu" + (q ? " ka?" : ".")),
+        en: q ? "Are you " + st.en + " " + tt.en + "?" : "I am " + st.en + " " + tt.en + ".",
+        eu: cap(tt.eu + " " + st.eu + (q ? " al zaude?" : " nago.")) };
+    } else if (kind === "nat") {
+      var nt = bal(NAT), na = q && Math.random() < 0.6, ny = Math.random() < 0.5;
+      var nj = !na ? "" : ny ? "はい、" + nt.jp + "です。" : "いいえ、" + nt.jp + "じゃないです。";
+      var nr = !na ? "" : ny ? " Hai, " + nt.rom + " desu." : " Iie, " + nt.rom + " janai desu.";
+      var ne2 = !na ? "" : ny ? " Yes, I am " + nt.en + "." : " No, I am not " + nt.en + ".";
+      var nu = !na ? "" : ny ? " Bai, " + nt.eu + " naiz." : " Ez, ez naiz " + nt.eu + ".";
+      return { jp: (q ? "あなたは" : "{私|わたし}は") + nt.jp + "です" + (q ? "か" : "") + "。" + nj, rom: (q ? "Anata wa " : "Watashi wa ") + nt.rom + " desu" + (q ? " ka?" : ".") + nr,
+        en: (q ? "Are you " + nt.en + "?" : "I am " + nt.en + ".") + ne2, eu: (q ? cap(nt.eu) + " al zara?" : cap(nt.eu) + " naiz.") + nu };
+    } else if (kind === "phrase") {
+      var ph = bal(PHRASES.map(function (r) { return { k: r.rom, r: r }; })).r;
+      return { jp: ph.jp + "。", rom: cap(ph.rom) + ".", en: cap(ph.mean), eu: cap(ph.mean) };
     } else if (kind === "like" || kind === "want") {
-      var it = pick(kind === "like" ? LIKE : WANT);
+      var it = bal(kind === "like" ? LIKE : WANT);
       var kw = kind === "like" ? { jp: "{好|す}き", rom: "suki", en: "like", eu: " gustatzen" + (q ? (it.pl ? " al zaizkizu" : " al zaizu") : (it.pl ? " zaizkit" : " zait")) }
-                                : { jp: "{欲|ほ}しい", rom: "hoshii", en: "want", eu: " nahi" + (q ? " al duzu" : " dut") };
+                                : { jp: "{欲|ほ}しい", rom: "hoshii", en: "want", eu: " nahi" + (q ? (it.pl ? " al dituzu" : " al duzu") : (it.pl ? " ditut" : " dut")) };
+      used[kind === "like" ? "suki" : "hoshii"] = (used[kind === "like" ? "suki" : "hoshii"] || 0) + 1;
       var la = q && kind === "like" && Math.random() < 0.6, ly = Math.random() < 0.5; /* question + answer, the no-answer uses じゃないです */
       var lj = !la ? "" : ly ? "はい、{好|す}きです。" : "いいえ、{好|す}きじゃないです。";
       var lr = !la ? "" : ly ? " Hai, suki desu." : " Iie, suki janai desu.";
@@ -415,18 +746,29 @@
         en: (q ? "Do you " + kw.en + " " + it.en + "?" : "I " + kw.en + " " + it.en + ".") + le,
         eu: cap(it.eu + kw.eu) + (q ? "?" : ".") + lu };
     } else if (kind === "dem") {
-      var dm = pick(DEM), a = ADJ[pick(THING_ADJ)];
-      jp = dm.jp + "は" + a.jp + "です"; rom = dm.rom + " wa " + a.rom + " desu";
+      var dm = bal(DEM, "dm:"), da = bal(DEMADJ), a = ADJ[da.a], dd = deg();
+      jp = dm.jp + "は" + dd.jp + a.jp + "です"; rom = dm.rom + " wa " + dd.rom + a.rom + " desu";
       return { jp: jp + (q ? "か" : "") + "。", rom: cap(rom + (q ? " ka?" : ".")),
-        en: q ? "Is " + dm.en + " " + a.en + "?" : cap(dm.en) + " is " + a.en + ".",
-        eu: cap(dm.eu + " " + a.eu + (q ? " al da?" : " da.")) };
-    } else {
-      var n = pick(NOUN), dn = pick(DEMN), a2 = ADJ[pick(n.adj)];
-      jp = dn.jp + n.jp + "は" + a2.jp + "です"; rom = dn.rom + " " + n.rom + " wa " + a2.rom + " desu";
+        en: q ? "Is " + dm.en + " " + dd.en + a.en + "?" : cap(dm.en) + " is " + dd.en + a.en + ".",
+        eu: cap(dm.eu + " " + dd.eu + a.eu + (q ? " al da?" : " da.")) };
+    } else if (kind === "thisis") {
+      var tn = bal(NOUN.filter(function (n) { return !n.person; }).concat(AUTO_THIS), ""), tdm = bal(DEM, "dm:");
+      var tans = q && Math.random() < 0.5, tyes = Math.random() < 0.5;
+      var tEn = tn.auto ? art(tn.en) : (tn.mass ? tn.en : art(tn.en)), tEu = tn.auto ? tn.eu : tn.eu + " bat";
+      var tj = !tans ? "" : tyes ? "はい、" + tn.jp + "です。" : "いいえ、" + tn.jp + "じゃないです。";
+      var tr = !tans ? "" : tyes ? " Hai, " + tn.rom + " desu." : " Iie, " + tn.rom + " janai desu.";
+      var te = !tans ? "" : tyes ? " Yes, it is " + tEn + "." : " No, it is not " + tEn + ".";
+      var tu = !tans ? "" : tyes ? " Bai, " + tEu + " da." : " Ez, ez da " + tEu + ".";
+      return { jp: tdm.jp + "は" + tn.jp + "です" + (q ? "か" : "") + "。" + tj, rom: cap(tdm.rom + " wa " + tn.rom + " desu" + (q ? " ka?" : ".")) + tr,
+        en: (q ? "Is " + tdm.en + " " + tEn + "?" : cap(tdm.en) + " is " + tEn + ".") + te,
+        eu: cap(tdm.eu + " " + tEu + (q ? " al da?" : " da.")) + tu };
+    } else { /* noun: this shop is new */
+      var pr2 = bal(PAIRS), n = pr2.n, a2 = ADJ[pr2.a], dn = bal(DEMN, "dn:"), dg2 = deg();
+      jp = dn.jp + n.jp + "は" + dg2.jp + a2.jp + "です"; rom = dn.rom + " " + n.rom + " wa " + dg2.rom + a2.rom + " desu";
       var thing = dn.en + " " + n.en + dn.enx;
       return { jp: jp + (q ? "か" : "") + "。", rom: cap(rom + (q ? " ka?" : ".")),
-        en: q ? "Is " + thing + " " + a2.en + "?" : cap(thing) + " is " + a2.en + ".",
-        eu: cap(n.eu + " " + dn.eu + " " + a2.eu + (q ? " al da?" : " da.")) };
+        en: q ? "Is " + thing + " " + dg2.en + a2.en + "?" : cap(thing) + " is " + dg2.en + a2.en + ".",
+        eu: cap(n.eu + " " + dn.eu + " " + dg2.eu + a2.eu + (q ? " al da?" : " da.")) };
     }
     return { jp: jp + (q ? "か" : "") + "。", rom: cap(rom + (q ? " ka?" : ".")),
       en: q ? "Do you " + enS + "?" : "I " + enS + ".",
