@@ -94,6 +94,10 @@
       ex: [{ jp: "{金|きん}", rom: "kin", en: "gold", eu: "urrea" }, { jp: "お{金|かね}", rom: "okane", en: "money", eu: "dirua" }, { jp: "{金曜日|きんようび}", rom: "kin’yōbi", en: "Friday", eu: "ostirala" }] },
     { k: "山", kun: "やま (yama)", on: "さん (san)", en: "mountain", eu: "mendia",
       ex: [{ jp: "{山|やま}", rom: "yama", en: "mountain", eu: "mendia" }, { jp: "{富士山|ふじさん}", rom: "Fujisan", en: "Mount Fuji", eu: "Fuji mendia" }] },
+    { k: "雨", kun: "あめ (ame), あま (ama)", on: "う (u)", en: "rain", eu: "euria",
+      ex: [{ jp: "{雨|あめ}", rom: "ame", en: "rain", eu: "euria" }, { jp: "{大雨|おおあめ}", rom: "ōame", en: "heavy rain", eu: "euri jasa" }, { jp: "{梅雨|つゆ}", rom: "tsuyu", en: "rainy season", eu: "euri garaia" }] },
+    { k: "傘", kun: "かさ (kasa)", on: "さん (san)", en: "umbrella", eu: "aterkia",
+      ex: [{ jp: "{傘|かさ}", rom: "kasa", en: "umbrella", eu: "aterkia" }, { jp: "{雨傘|あまがさ}", rom: "amagasa", en: "rain umbrella", eu: "euri-aterkia" }, { jp: "{日傘|ひがさ}", rom: "higasa", en: "parasol", eu: "eguzkitakoa" }] },
     { k: "人", kun: "ひと (hito)", on: "じん (jin), にん (nin)", en: "person", eu: "pertsona",
       ex: [{ jp: "{人|ひと}", rom: "hito", en: "person", eu: "pertsona" }, { jp: "{三人|さんにん}", rom: "sannin", en: "three people", eu: "hiru pertsona" }, { jp: "{日本人|にほんじん}", rom: "nihonjin", en: "Japanese person", eu: "japoniarra" }] },
     { k: "私", kun: "わたし (watashi)", on: "し (shi)", en: "I, me", eu: "ni",
@@ -115,7 +119,13 @@
     { k: "休", kun: "やす(む) (yasu-mu)", on: "きゅう (kyū)", en: "rest; holiday", eu: "atsedena; oporrak",
       ex: [{ jp: "{休|やす}み", rom: "yasumi", en: "holiday, day off", eu: "oporrak, jaieguna" }, { jp: "{夏休|なつやす}み", rom: "natsuyasumi", en: "summer holidays", eu: "udako oporrak" }, { jp: "{休日|きゅうじつ}", rom: "kyūjitsu", en: "day off", eu: "jaieguna" }] },
     { k: "食", kun: "た(べる) (ta-beru)", on: "しょく (shoku)", en: "food; eat", eu: "janaria; jan",
-      ex: [{ jp: "{食|た}べます", rom: "tabemasu", en: "eat", eu: "jaten" }, { jp: "{食|た}べ{物|もの}", rom: "tabemono", en: "food", eu: "janaria" }, { jp: "{食事|しょくじ}", rom: "shokuji", en: "meal", eu: "otordua" }] }
+      ex: [{ jp: "{食|た}べます", rom: "tabemasu", en: "eat", eu: "jaten" }, { jp: "{食|た}べ{物|もの}", rom: "tabemono", en: "food", eu: "janaria" }, { jp: "{食事|しょくじ}", rom: "shokuji", en: "meal", eu: "otordua" }] },
+    { k: "見", kun: "み(る) (mi-ru)", on: "けん (ken)", en: "see; look; watch", eu: "ikusi; begiratu",
+      ex: [{ jp: "{見|み}ます", rom: "mimasu", en: "see, watch", eu: "ikusten, ikusi" }, { jp: "{花見|はなみ}", rom: "hanami", en: "flower viewing", eu: "loreak ikustea" }, { jp: "{見学|けんがく}", rom: "kengaku", en: "study visit", eu: "bisita ikasgarria" }] },
+    { k: "新", kun: "あたら(しい) (atara-shii)", on: "しん (shin)", en: "new", eu: "berria",
+      ex: [{ jp: "{新|あたら}しい", rom: "atarashii", en: "new", eu: "berria" }, { jp: "{新聞|しんぶん}", rom: "shinbun", en: "newspaper", eu: "egunkaria" }, { jp: "{新年|しんねん}", rom: "shinnen", en: "new year", eu: "urte berria" }] },
+    { k: "古", kun: "ふる(い) (furu-i)", on: "こ (ko)", en: "old (things)", eu: "zaharra (gauzak)",
+      ex: [{ jp: "{古|ふる}い", rom: "furui", en: "old", eu: "zaharra" }, { jp: "{古本|ふるほん}", rom: "furuhon", en: "second-hand book", eu: "bigarren eskuko liburua" }, { jp: "{中古|ちゅうこ}", rom: "chūko", en: "second-hand", eu: "bigarren eskukoa" }] }
   ];
   (function () { /* kanji chart in Alphabets: the kanji he knows, with readings and meaning (hidden with the toggle) */
     var g = document.getElementById("kana-kanji"); if (!g) return;
