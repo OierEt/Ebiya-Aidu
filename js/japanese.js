@@ -212,7 +212,7 @@
   var DRINK = [
     { jp: "{水|みず}", rom: "mizu", en: "water", eu: "ura" }, { jp: "お{茶|ちゃ}", rom: "ocha", en: "tea", eu: "tea" },
     { jp: "コーヒー", rom: "kōhī", en: "coffee", eu: "kafea" }, { jp: "ココア", rom: "kokoa", en: "cocoa", eu: "kakaoa" },
-    { jp: "{紅茶|こうちゃ}", rom: "kōcha", en: "black tea", eu: "te beltza" }, { jp: "アイスコーヒー", rom: "aisu kōhī", en: "iced coffee", eu: "izotz-kafea" }
+    { jp: "{紅茶|こうちゃ}", rom: "kōcha", en: "black tea", eu: "te beltza" }, { jp: "アイスコーヒー", rom: "aisu kōhī", en: "iced coffee", eu: "izotz-kafea" }, { jp: "ビール", rom: "bīru", en: "beer", eu: "garagardoa" }
   ];
   var FOOD = [
     { jp: "ピザ", rom: "piza", en: "pizza", eu: "pizza" }, { jp: "ケーキ", rom: "kēki", en: "cake", eu: "pastela" },
@@ -407,6 +407,7 @@
     { jp: "{定食|ていしょく}", rom: "teishoku", en: "set meal", eu: "menu finko", adj: ["tasty", "cheap", "exp", "big", "small"] },
     { jp: "{紅茶|こうちゃ}", rom: "kōcha", en: "black tea", eu: "te beltz", adj: ["tasty", "cheap", "exp"], mass: true },
     { jp: "アイスコーヒー", rom: "aisu kōhī", en: "iced coffee", eu: "izotz-kafe", adj: ["tasty", "cheap", "exp"], mass: true },
+    { jp: "ビール", rom: "bīru", en: "beer", eu: "garagardo", adj: ["tasty", "cheap", "exp"], mass: true },
     { jp: "{荷物|にもつ}", rom: "nimotsu", en: "luggage", eu: "ekipaje", adj: ["light", "big", "small", "new", "old", "white", "black", "blue"], mass: true },
     { jp: "{先生|せんせい}", rom: "sensei", en: "teacher", eu: "irakasle", adj: ["kind", "kind2", "famous", "cool"], person: true },
     { jp: "{学生|がくせい}", rom: "gakusei", en: "student", eu: "ikasle", adj: ["kind", "kind2", "famous", "cool", "cute"], person: true },
@@ -451,7 +452,7 @@
     { jp: "おにぎり", rom: "onigiri", en: "onigiri", eu: "onigiria" }, { jp: "{味噌汁|みそしる}", rom: "misoshiru", en: "miso soup", eu: "miso zopa" },
     { jp: "アイスクリーム", rom: "aisukurīmu", en: "ice cream", eu: "izozkia" }, { jp: "{紅茶|こうちゃ}", rom: "kōcha", en: "black tea", eu: "te beltza" },
     { jp: "アイスコーヒー", rom: "aisu kōhī", en: "iced coffee", eu: "izotz-kafea" }, { jp: "{定食|ていしょく}", rom: "teishoku", en: "set meals", eu: "menu finkoak", pl: true },
-    { jp: "レストラン", rom: "resutoran", en: "restaurants", eu: "jatetxeak", pl: true }, { jp: "{天|てん}{気|き}", rom: "tenki", en: "the weather", eu: "eguraldia" }
+    { jp: "レストラン", rom: "resutoran", en: "restaurants", eu: "jatetxeak", pl: true }, { jp: "{天|てん}{気|き}", rom: "tenki", en: "the weather", eu: "eguraldia" }, { jp: "ビール", rom: "bīru", en: "beer", eu: "garagardoa" }
   ];
   /* things you can want / buy: indefinite forms */
   var WANT = [
@@ -480,7 +481,7 @@
     { jp: "{紅茶|こうちゃ}", rom: "kōcha", en: "black tea", eu: "te beltza" }, { jp: "アイスコーヒー", rom: "aisu kōhī", en: "iced coffee", eu: "izotz-kafea" },
     { jp: "おにぎり", rom: "onigiri", en: "an onigiri", eu: "onigiri bat" }, { jp: "うどん", rom: "udon", en: "udon", eu: "udona" }, { jp: "そば", rom: "soba", en: "soba", eu: "soba" },
     { jp: "{天|てん}ぷら", rom: "tenpura", en: "tempura", eu: "tenpura" }, { jp: "{味噌汁|みそしる}", rom: "misoshiru", en: "miso soup", eu: "miso zopa" },
-    { jp: "アイスクリーム", rom: "aisukurīmu", en: "ice cream", eu: "izozkia" }, { jp: "{定食|ていしょく}", rom: "teishoku", en: "a set meal", eu: "menu finko bat" }
+    { jp: "アイスクリーム", rom: "aisukurīmu", en: "ice cream", eu: "izozkia" }, { jp: "{定食|ていしょく}", rom: "teishoku", en: "a set meal", eu: "menu finko bat" }, { jp: "ビール", rom: "bīru", en: "a beer", eu: "garagardo bat" }
   ];
 
   /* hours (go pattern and the time pattern) and prices (numbers he knows: 10 to 100) */
@@ -521,7 +522,7 @@
     { jp: "うどん", rom: "udon", en: "udon", eu: "udonak" }, { jp: "そば", rom: "soba", en: "soba", eu: "sobak" }, { jp: "{天|てん}ぷら", rom: "tenpura", en: "tempura", eu: "tenpurak" },
     { jp: "おにぎり", rom: "onigiri", en: "an onigiri", eu: "onigiriak" }, { jp: "{味噌汁|みそしる}", rom: "misoshiru", en: "miso soup", eu: "miso zopak" },
     { jp: "アイスクリーム", rom: "aisukurīmu", en: "ice cream", eu: "izozkiak" }, { jp: "{紅茶|こうちゃ}", rom: "kōcha", en: "black tea", eu: "te beltzak" },
-    { jp: "アイスコーヒー", rom: "aisu kōhī", en: "iced coffee", eu: "izotz-kafeak" }, { jp: "{定食|ていしょく}", rom: "teishoku", en: "a set meal", eu: "menu finkoak" }
+    { jp: "アイスコーヒー", rom: "aisu kōhī", en: "iced coffee", eu: "izotz-kafeak" }, { jp: "{定食|ていしょく}", rom: "teishoku", en: "a set meal", eu: "menu finkoak" }, { jp: "ビール", rom: "bīru", en: "a beer", eu: "garagardoak" }
   ];
   PRICE_IT.forEach(function (x) { if (x.rom === "kore" || x.rom === "sore" || x.rom === "are") x.ks = [x.rom]; });
   var PRICE_YEN = { ks: ["en"] };
