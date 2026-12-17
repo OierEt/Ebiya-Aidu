@@ -699,7 +699,7 @@
     { k: "denwa", jp: "{電話|でんわ}", rom: "denwa", en: "phone", eu: "telefono bat", at: ["hoteru", "heya", "ie", "kaisha", "eki"] },
     { k: "jihanki", jp: "{自販機|じはんき}", rom: "jihanki", en: "vending machine", eu: "makina saltzaile bat", at: ["eki", "kōen", "daigaku", "depāto", "kaisha"] },
     { k: "koin rokkā", jp: "コインロッカー", rom: "koin rokkā", en: "coin locker", eu: "txanpon-armairu bat", at: ["eki", "depāto", "daigaku"] },
-    { k: "kaidan", jp: "{階段|かいだん}", rom: "kaidan", en: "stairs", eu: "eskailerak", pl: true, at: ["eki", "depāto", "hoteru", "daigaku", "kaisha"] },
+    { k: "kaidan", jp: "{階段|かいだん}", rom: "kaidan", en: "stairs", eu: "eskailerak", eup: "eskailerarik", pl: true, at: ["eki", "depāto", "hoteru", "daigaku", "kaisha"] },
     { k: "deguchi", jp: "{出口|でぐち}", rom: "deguchi", en: "exit", eu: "irteera bat", at: ["eki", "depāto", "kōen", "daigaku"] },
     { k: "otearai", jp: "お{手洗|てあら}い", rom: "otearai", en: "restroom", eu: "komun bat", at: ["depāto", "eki", "kōen", "konbini", "resutoran", "hoteru", "daigaku"] },
     { k: "kēkiya", jp: "ケーキ{屋|や}", rom: "kēkiya", en: "cake shop", eu: "pastel-denda bat", at: ["depāto", "eki"] }
@@ -709,7 +709,9 @@
   function make(q) {
     var kind = nextKind();
     var f, jp, rom, enS, euS, NOF = { jp: "", rom: "", pre: "", suf: "", eu: "" };
-    function F() { f = bal(FREQ); return f; }
+    /* about one statement in six with a verb says no (ます becomes ません); never in questions, never with always/often/every day */
+    var ng = !q && /^(drink|eat|buy|go|sport|read|at)$/.test(kind) && Math.random() < 0.25;
+    function F() { f = ng ? NOF : bal(FREQ); return f; }
     function deg() { return bal(DEG, "d:"); }
     if (kind === "drink") {
       var d = bal(DRINK); F(); used["nomimasu"] = (used["nomimasu"] || 0) + 1;
@@ -718,7 +720,16 @@
       euS = f.eu + " " + d.eu + " edaten" + (q ? " al duzu" : " dut");
     } else if (kind === "there") {
       var th = bal(THERE), tp = bal(th.at.map(function (r) { return { k: r, a: AT[r] }; })).a;
-      used["arimasu"] = (used["arimasu"] || 0) + 1; used["ni"] = (used["ni"] || 0) + 1;
+      used["ni"] = (used["ni"] || 0) + 1;
+      if (!q && Math.random() < 0.25) { /* there is no … */
+        used["arimasen"] = (used["arimasen"] || 0) + 1;
+        var b0 = (th.eu || "").replace(/ bat$/, "");
+        return { jp: tp.jp.replace(/で$/, "に") + th.jp + "がありません。",
+          rom: cap(tp.rom.replace(/ de$/, " ni") + " " + th.rom + " ga arimasen."),
+          en: (th.pl ? "There are no " : "There is no ") + th.en + " " + tp.en + ".",
+          eu: cap(tp.eu) + " ez dago " + (th.eup || b0 + (/[aeiou]$/.test(b0) ? "rik" : "ik")) + "." };
+      }
+      used["arimasu"] = (used["arimasu"] || 0) + 1;
       return { jp: tp.jp.replace(/で$/, "に") + th.jp + "が" + (q ? "ありますか" : "あります") + "。",
         rom: cap(tp.rom.replace(/ de$/, " ni") + " " + th.rom + " ga arimasu" + (q ? " ka?" : ".")),
         en: (q ? (th.pl ? "Are there " : "Is there ") : (th.pl ? "There are " : "There is ")) + (th.pl ? th.en : art(th.en)) + " " + tp.en + (q ? "?" : "."),
@@ -726,6 +737,10 @@
     } else if (kind === "open") {
       var op = bal(OPENP), oh = bal(HRS);
       used["akimasu"] = (used["akimasu"] || 0) + 1; used["ni"] = (used["ni"] || 0) + 1;
+      if (!q && Math.random() < 0.25) {
+        return { jp: op.jp + "は" + oh.jp + "に{開|あ}きません。", rom: cap(op.rom + " wa " + oh.rom + " ni akimasen."),
+          en: cap(op.en) + " does not open at " + oh.en + ".", eu: cap(op.eu) + " ez da " + oh.euAt + " irekitzen." };
+      }
       return { jp: op.jp + "は" + oh.jp + "に{開|あ}きます" + (q ? "か" : "") + "。",
         rom: cap(op.rom + " wa " + oh.rom + " ni akimasu" + (q ? " ka?" : ".")),
         en: q ? "Does " + op.en + " open at " + oh.en + "?" : cap(op.en) + " opens at " + oh.en + ".",
@@ -941,6 +956,13 @@
         en: q ? "Is " + thing + " " + dg2.en + a2.en + "?" : cap(thing) + " is " + dg2.en + a2.en + ".",
         eu: cap(n.eu + " " + dn.eu + " " + dg2.eu + a2.eu + (q ? " al da?" : " da.")) };
     }
+    if (ng && /ます$/.test(jp) && !/毎|よく|いつも|時々/.test(jp)) {
+      var mm = /^(.*) (dut|ditut|naiz)$/.exec(euS.replace(/^\s+/, ""));
+      if (mm) {
+        return { jp: jp.replace(/ます$/, "ません") + "。", rom: cap(rom.replace(/masu$/, "masen") + "."),
+          en: "I don't " + enS + ".", eu: cap("ez " + mm[2] + " " + mm[1]) + "." };
+      }
+    }
     return { jp: jp + (q ? "か" : "") + "。", rom: cap(rom + (q ? " ka?" : ".")),
       en: q ? "Do you " + enS + "?" : "I " + enS + ".",
       eu: cap(euS) + (q ? "?" : ".") };
@@ -983,7 +1005,7 @@
   var CPLACE = PLACE.filter(function (x) { var n = find(NOUN, x.rom); return n && n.adj.length && find(LOCN, x.rom); });
   var SEASONS = WHEN.filter(function (x) { return /^(haru|natsu|aki|fuyu)$/.test(x.k); });
   var CWEEK = WHEN.filter(function (x) { return !/^(haru|natsu|aki|fuyu)$/.test(x.k); });
-  var CKINDS = { shop: 3, meet: 2, lunch: 2, ask: 2, sport: 2, weather: 2, cafe: 2, day: 1, plan: 2 };
+  var CKINDS = { shop: 3, meet: 2, lunch: 2, ask: 2, sport: 2, weather: 2, cafe: 2, day: 1, plan: 2, there: 1, open: 1 };
   var cbag = [], clast = "";
   function nextConv() {
     if (!cbag.length) { Object.keys(CKINDS).forEach(function (k) { for (var i = 0; i < CKINDS[k]; i++) cbag.push(k); }); shuffle(cbag); }
@@ -1008,6 +1030,27 @@
         ln(A, "その" + it.jp + "は" + ad.jp + "ですか。", "Sono " + it.rom + " wa " + ad.rom + " desu ka?", "Is that " + it.en + " " + ad.en + "?", cap(it.eu) + " hori " + ad.eu + " al da?"),
         yes ? ln(B, "はい、" + dd.jp + ad.jp + "です。", "Hai, " + dd.rom + ad.rom + " desu.", "Yes, it is " + dd.en + ad.en + ".", "Bai, " + dd.eu + ad.eu + " da.")
             : ln(B, "いいえ、" + ng.jp + "です。", "Iie, " + ng.rom + " desu.", "No, it is not " + ad.en + ".", "Ez, ez da " + ad.eu + ".")
+      ];
+    }
+    if (kind === "there") {
+      var cth = bal(THERE), ctp = bal(cth.at.map(function (r) { return { k: r, a: AT[r] }; })).a, cpl2 = !!cth.pl;
+      used["ni"] = (used["ni"] || 0) + 1; used["sumimasen"] = (used["sumimasen"] || 0) + 1; used["arigatō"] = (used["arigatō"] || 0) + 1;
+      used[yes ? "arimasu" : "arimasen"] = (used[yes ? "arimasu" : "arimasen"] || 0) + 1;
+      return [
+        ln(A, "すみません。" + ctp.jp.replace(/で$/, "に") + cth.jp + "がありますか。", rj(["sumimasen.", ctp.rom.replace(/ de$/, " ni") + " " + cth.rom + " ga arimasu ka?"]),
+          "Excuse me. " + (cpl2 ? "Are there " + cth.en : "Is there " + art(cth.en)) + " " + ctp.en + "?", "Barkatu. " + cap(ctp.eu) + " " + cth.eu + " al " + (cpl2 ? "daude?" : "dago?")),
+        yes ? ln(B, "はい、あります。", "Hai, arimasu.", "Yes, there " + (cpl2 ? "are." : "is."), "Bai, " + (cpl2 ? "badaude." : "badago."))
+            : ln(B, "いいえ、ありません。", "Iie, arimasen.", "No, there " + (cpl2 ? "aren't." : "isn't."), "Ez, ez dago."),
+        ln(A, yes ? "ありがとう。" : "そうですか。ありがとう。", yes ? "Arigatō." : "Sō desu ka. Arigatō.", yes ? "Thank you." : "I see. Thank you.", yes ? "Eskerrik asko." : "Ah, ulertzen dut. Eskerrik asko.")
+      ];
+    }
+    if (kind === "open") {
+      var cop = bal(OPENP), coh = bal(HRS);
+      used["akimasu"] = (used["akimasu"] || 0) + 1; used["ni"] = (used["ni"] || 0) + 1; used["nanji"] = (used["nanji"] || 0) + 1; used["sumimasen"] = (used["sumimasen"] || 0) + 1; used["arigatō"] = (used["arigatō"] || 0) + 1;
+      return [
+        ln(A, "すみません。" + cop.jp + "は{何時|なんじ}に{開|あ}きますか。", rj(["sumimasen.", cop.rom + " wa nanji ni akimasu ka?"]), "Excuse me. What time does " + cop.en + " open?", "Barkatu. Zer ordutan irekitzen da " + cop.eu + "?"),
+        ln(B, coh.jp + "に{開|あ}きます。", cap(coh.rom) + " ni akimasu.", "It opens at " + coh.en + ".", cap(coh.euAt) + " irekitzen da."),
+        ln(A, "そうですか。ありがとう。", "Sō desu ka. Arigatō.", "I see. Thank you.", "Ah, ulertzen dut. Eskerrik asko.")
       ];
     }
     if (kind === "meet") {
@@ -1400,13 +1443,16 @@
       ["ではありません", "dewa arimasen", "is not (more formal)", "ez da (formalagoa)"],
       ["くないです", "kunai desu", "is not (i-adjective, polite)", "ez da (i-adjektiboa, adeitsua)"],
       ["ないです", "nai desu", "is not (よくないです = is not good)", "ez da (よくないです = ez da ona)"],
+      ["ません", "masen", "not (polite verb ending)", "ez (aditzaren amaiera adeitsua)"],
       ["はい", "hai", "yes", "bai"],
       ["いいえ", "iie", "no", "ez"],
       ["も", "mo", "also, too", "ere"],
       ["ね", "ne", "isn't it? (asks for agreement)", "ezta? (adostasuna eskatzen du)"],
-      ["そうです", "sō desu", "that is right", "hala da"]
+      ["そうです", "sō desu", "that is right", "hala da"],
+      ["そうですか", "sō desu ka", "is that so? / I see", "benetan? / ulertzen dut"],
+      ["しません", "shimasen", "does not do (polite)", "ez du egiten (adeitsua)"]
     ];
-    var FREE = { "はい": 1, "いいえ": 1, "そうです": 1 };
+    var FREE = { "はい": 1, "いいえ": 1, "そうです": 1, "そうですか": 1 };
     GRAM.forEach(function (g) { forms.push({ f: g[0], html: g[0], tip: g[1] + " · " + (eu ? g[3] : g[2]), gram: !FREE[g[0]], alone: !!FREE[g[0]] }); });
     /* words that appear in the sentences and conversations but have no row of their own */
     [["何", "<ruby>何<rt>なに</rt></ruby>", "nani · what", "nani · zer"], ["何", "<ruby>何<rt>なん</rt></ruby>", "nan · what", "nan · zer"],
